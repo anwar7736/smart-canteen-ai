@@ -8,6 +8,7 @@ import SideBar from '../components/SideBar';
 import Select2Field from '../../components/Select2Field';
 import {getFieldErrors, getFormError} from '../../utils/formValidation';
 import {getCurrentMonthDateRange} from '../../utils/dateRange';
+import MealOrderInvoice from '../../components/MealOrderInvoice';
 
 class DayWiseMeal extends React.Component{
         state={
@@ -15,15 +16,11 @@ class DayWiseMeal extends React.Component{
             allDataTable: [],
             user_id   : '',
             name      : '',
-            address   : '',
-            phone     : '',
             order_id  : '',
             ...getCurrentMonthDateRange(),
             token_no  : '',
-            total_amount : '',
-            total_lunch : '',
-            total_dinner : '',
-            total_meal : '',
+            invoice   : null,
+            business  : null,
             lunch     : '',
             dinner    : '',
             notes     : '',
@@ -32,16 +29,33 @@ class DayWiseMeal extends React.Component{
             meal_status : '',
             currentMealStatus : '',
             mainDiv   : '',
-            print_view : 'd-none',
             errors : {},
             formError : '',
 
         }
 
         componentDidMount=()=>{
-
+         window.addEventListener('afterprint', this.handleAfterPrint);
          this.filterByDate();
+         Axios.get(API.GetInvoiceBusinessProfile)
+             .then(response => this.setState({business: response.data}))
+             .catch(error => {
+                 console.error('Unable to load invoice business details:', error);
+                 cogoToast.error('Business details could not be loaded for the invoice.');
+             });
      }
+
+    componentWillUnmount=()=>{
+        window.removeEventListener('afterprint', this.handleAfterPrint);
+        document.body.classList.remove('printing-day-meal-invoice');
+        clearTimeout(this.filterTimer);
+    }
+
+    handleAfterPrint=()=>{
+        document.body.classList.remove('printing-day-meal-invoice');
+        this.setState({mainDiv: '', invoice: null});
+        this.resetForm();
+    }
 
     changeStatus=()=>{
         const {meal_status, order_id} = this.state;
@@ -116,30 +130,27 @@ class DayWiseMeal extends React.Component{
               .catch(error=>this.setState({formError: getFormError(error)}));
       }
 
-       printIconOnClick=(order_id)=>{
-          Axios.get(API.GetMealByOrderId + order_id)
-             .then(response=>{
-                     this.setState({
-                        name: response.data[0].name,
-                        phone: response.data[0].phone,
-                        address: response.data[0].address,
-                        token_no: response.data[0].token_no,
-                        total_lunch: response.data[0].lunch,
-                        total_dinner: response.data[0].dinner,
-                        total_meal: response.data[0].total_meal,
-                        total_amount : response.data[0].total_amount,
-                    })
-             })
-             .catch(error=>{
-                
-             })
+       printIconOnClick=async(order_id)=>{
+          try {
+              const response = await Axios.get(API.GetMealByOrderId + order_id);
+              const invoice = response.data && response.data[0];
+              if (!invoice) {
+                  cogoToast.error('Could not find this order to print.');
+                  return;
+              }
 
-            setTimeout(()=>{
-                this.setState({mainDiv : 'd-none', print_view : ''});
-                window.print();
-                this.setState({mainDiv : '', print_view : 'd-none'});
-                this.resetForm();
-            },300);
+              this.setState({
+                  invoice,
+                  mainDiv: 'd-none',
+              }, ()=>{
+                  window.requestAnimationFrame(()=>{
+                      document.body.classList.add('printing-day-meal-invoice');
+                      window.print();
+                  });
+              });
+          } catch (error) {
+              cogoToast.error(getFormError(error) || 'Could not load the order invoice. Please try again.');
+          }
        }
 
        viewIconOnClick=(order_id)=>{
@@ -171,7 +182,7 @@ class DayWiseMeal extends React.Component{
         }
 
  render(){
-    const {from_date, to_date, show, is_parcel, phone, total_lunch, total_dinner, address, total_meal, total_amount, mainDiv, print_view, lunch, meal_status, currentMealStatus, dinner, notes, token_no, name} = this.state;
+    const {from_date, to_date, show, is_parcel, mainDiv, lunch, meal_status, currentMealStatus, dinner, notes, token_no, name, invoice} = this.state;
     const date = new Date();
     const order_date = date.getDate() + "-" + date.getMonth() + "-" + date.getFullYear();
     const columns = [
@@ -309,33 +320,17 @@ class DayWiseMeal extends React.Component{
                         {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
                     </Modal.Body>
                     <Modal.Footer>
+                        <Button className="btn-sm btn-danger" onClick={this.handleClose}>
+                            Close
+                        </Button>
                         {currentMealStatus !== 'Completed' && (
                             <Button className="btn-sm btn-success" onClick={this.changeStatus} disabled={!meal_status}>
                                 Update
                             </Button>
                         )}
-                        <Button className="btn-sm btn-danger" onClick={this.handleClose}>
-                            Close
-                        </Button>
                     </Modal.Footer>
                 </Modal>
-                  <div className={print_view + " container token_preview card mt-4 col-lg-4 col-md-5 col-sm-8 col-xs-8"}>
-                    <div className="token_section">
-                        <h3 className="text-success text-center m-3"><b>CANTEEN <br/>MANAGEMENT SYSTEM</b></h3><hr/>
-                        <h3 className="text-danger text-center m-3"><b>Customer Order Details</b></h3><hr/>
-                        <hr/>
-                            <h5 className=""><b className="text-muted">Name :</b> <span className="text-muted">{name}</span></h5>
-                            <h5 className=""><b className="text-muted">Phone :</b> <span className="text-muted">{phone}</span></h5>
-                            <h5 className=""><b className="text-muted">Token No :</b> <span className="text-muted">{token_no}</span></h5>
-                            <h5 className=""><b className="text-muted">Address :</b> <span className="text-muted">{address}</span></h5>
-                            <h5 className=""><b className="text-muted">Lunch :</b> <span className="text-muted">{total_lunch}</span></h5>
-                            <h5 className=""><b className="text-muted">Dinner :</b> <span className="text-muted">{total_dinner}</span></h5>
-                            <h5 className=""><b className="text-muted">Total Meal :</b> <span className="text-muted">{total_meal}</span></h5>
-                            <h5 className=""><b className="text-muted">Total Amount :</b> <span className="text-muted">{total_amount}</span></h5><hr/><br/><br/><br/><br/>
-                            <h5 className=""><b className="text-muted">Signature of Customer</b></h5><hr/>
-
-                    </div>
-                 </div>
+                <MealOrderInvoice invoice={invoice} business={this.state.business} />
  		</Fragment>
  		)
  }

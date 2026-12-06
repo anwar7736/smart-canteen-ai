@@ -25,6 +25,12 @@ class SendMessage extends React.Component{
 	componentDidMount() {
 
 	}
+
+	componentDidUpdate(previousProps, previousState) {
+		if (previousState.isDisabled !== this.state.isDisabled && this.props.onBusyChange) {
+			this.props.onBusyChange(this.state.isDisabled);
+		}
+	}
 	
 
 SendMessage=(e)=>{
@@ -86,7 +92,7 @@ SendMessage=(e)=>{
  	return(
  		<Fragment>
 			<div className={this.props.inModal ? '' : 'container mt-4 col-lg-5 col-md-5 col-sm-8 col-xs-12 animated zoomIn'}>
- 						<Form onSubmit={this.SendMessage}>
+				<Form id={this.props.inModal ? 'send-message-modal-form' : undefined} onSubmit={this.SendMessage}>
 				{!this.props.inModal && <h2 className="text-center text-danger">Send Message To Admin</h2>}
 						  <Form.Group controlId="formBasicPassword">
 						    <Form.Label>Enter Your Fullname</Form.Label>
@@ -104,9 +110,9 @@ SendMessage=(e)=>{
 						   {this.state.errors.msg_body && <Form.Control.Feedback type="invalid">{this.state.errors.msg_body}</Form.Control.Feedback>}
 						  </Form.Group>
 						  {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
-						  <Button disabled={this.state.isDisabled} variant="success" className="btn-block mt-3 message-form-submit" type="submit">
-						  {this.state.isDisabled ? 'Sending...' : this.props.inModal ? 'Send message' : this.state.submitBtn}
-						  </Button><br/>
+						  {!this.props.inModal && <Button disabled={this.state.isDisabled} variant="success" className="btn-block mt-3 message-form-submit" type="submit">
+						    {this.state.isDisabled ? 'Sending...' : this.state.submitBtn}
+						  </Button>}
 						    {!this.props.inModal && <Link to="/">
 						    <p className="forget-pass">Back to Home</p>
 						    </Link>}

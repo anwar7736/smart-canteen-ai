@@ -8,6 +8,11 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    public function GetInvoiceMemberProfile(Request $request): array
+    {
+        return $request->user()->only(['name', 'email', 'phone', 'address', 'token_no']);
+    }
+
     public function GetUserProfile(Request $request, int $id): array
     {
         $user = $request->user();

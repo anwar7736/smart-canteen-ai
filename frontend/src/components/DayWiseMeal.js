@@ -1,25 +1,77 @@
 import React, {Component, Fragment} from 'react';
-import {Button, Card, Col, Container, Modal, Row} from "react-bootstrap";
+import {Button, Modal} from "react-bootstrap";
 import ResponsiveDataTable from './ResponsiveDataTable';
 import Axios from 'axios';
 import API from '../api/API';
 import cogoToast from '../utils/cogoToast';
 import {getCurrentMonthDateRange} from '../utils/dateRange';
+import MealOrderInvoice, {formatInvoiceAmount, formatInvoiceDate} from './MealOrderInvoice';
+
 class DayWiseMeal extends React.Component{
         state={
             dataTable : [],
             allDataTable: [],
             user_id   : '',
+            member    : null,
+            business : null,
+            selectedOrder: null,
+            invoice   : null,
             ...getCurrentMonthDateRange(),
             filterError: '',
         }
 
         componentDidMount=()=>{
          const user_id = localStorage.getItem('id');
-         this.setState({user_id : user_id});
+         const member = {
+             name: localStorage.getItem('name') || '',
+             phone: localStorage.getItem('phone') || '',
+             address: localStorage.getItem('address') || '',
+             token_no: localStorage.getItem('token_no') || '',
+         };
 
-         this.setState({user_id}, this.filterByDate);
+         window.addEventListener('afterprint', this.handleAfterPrint);
+         this.setState({user_id, member}, this.filterByDate);
+         Axios.get(API.GetInvoiceBusinessProfile)
+             .then(response => this.setState({business: response.data}))
+             .catch(error => {
+                 console.error('Unable to load invoice business details:', error);
+                 cogoToast.error('Business details could not be loaded for the invoice.');
+             });
+         Axios.get(API.GetUserInvoiceProfile)
+             .then(response => this.setState(current => ({
+                 member: {
+                     ...current.member,
+                     name: response.data.name || current.member?.name || '',
+                     phone: response.data.phone || current.member?.phone || '',
+                     address: response.data.address || current.member?.address || '',
+                     token_no: response.data.token_no || current.member?.token_no || '',
+                 },
+             })))
+             .catch(error => console.error('Unable to load member invoice details:', error));
      }
+
+    componentWillUnmount=()=>{
+        window.removeEventListener('afterprint', this.handleAfterPrint);
+        document.body.classList.remove('printing-day-meal-invoice');
+    }
+
+    handleAfterPrint=()=>{
+        document.body.classList.remove('printing-day-meal-invoice');
+        this.setState({invoice: null});
+    }
+
+    printOrder=(order)=>{
+        this.setState({invoice: order}, ()=>{
+            window.requestAnimationFrame(()=>{
+                document.body.classList.add('printing-day-meal-invoice');
+                window.print();
+            });
+        });
+    }
+
+    closeOrderDetails=()=>{
+        this.setState({selectedOrder: null});
+    }
 
        resetForm=()=>{
             this.setState({...getCurrentMonthDateRange(), filterError: ''}, this.filterByDate);
@@ -111,6 +163,35 @@ class DayWiseMeal extends React.Component{
                 selector: 'status',
                 sortable: true,
             }, 
+            {
+                name: 'Action',
+                selector: row => row.id,
+                sortable: false,
+                width: '104px',
+                minWidth: '104px',
+                cell: row => (
+                    <div className="table-action-group">
+                        <button
+                            type="button"
+                            onClick={()=>this.setState({selectedOrder: row})}
+                            className="table-action-button table-action-success"
+                            title="View order details"
+                            aria-label="View order details"
+                        >
+                            <i className="fa fa-book"/>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={()=>this.printOrder(row)}
+                            className="table-action-button table-action-danger"
+                            title="Print order invoice"
+                            aria-label="Print order invoice"
+                        >
+                            <i className="fa fa-print"/>
+                        </button>
+                    </div>
+                )
+            },
         ];
 
  	return(
@@ -132,6 +213,58 @@ class DayWiseMeal extends React.Component{
                         columns={columns}
                         data={this.state.dataTable}
                     />
+                    <Modal centered show={Boolean(this.state.selectedOrder)} onHide={this.closeOrderDetails}>
+                        <Modal.Header closeButton>
+                            <Modal.Title>Order details</Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {this.state.selectedOrder && (
+                                <div className="order-details">
+                                    <div className="mb-3">
+                                        <span className="text-muted">Meal date</span>
+                                        <strong className="d-block">{formatInvoiceDate(this.state.selectedOrder.meal_given_date)}</strong>
+                                    </div>
+                                    <div className="mb-3">
+                                        <span className="text-muted">Member token</span>
+                                        <strong className="d-block">#{this.state.selectedOrder.token_no || this.state.member?.token_no || '—'}</strong>
+                                    </div>
+                                    <div className="d-flex justify-content-between mb-2">
+                                        <span>Lunch</span>
+                                        <strong>{this.state.selectedOrder.lunch || 0} × {formatInvoiceAmount(this.state.selectedOrder.lunch ? Number(this.state.selectedOrder.lunch_amount || 0) / Number(this.state.selectedOrder.lunch) : 0)}</strong>
+                                    </div>
+                                    <div className="d-flex justify-content-between mb-2">
+                                        <span>Dinner</span>
+                                        <strong>{this.state.selectedOrder.dinner || 0} × {formatInvoiceAmount(this.state.selectedOrder.dinner ? Number(this.state.selectedOrder.dinner_amount || 0) / Number(this.state.selectedOrder.dinner) : 0)}</strong>
+                                    </div>
+                                    <hr/>
+                                    <div className="d-flex justify-content-between mb-2">
+                                        <span>Meal subtotal</span>
+                                        <strong>{formatInvoiceAmount(this.state.selectedOrder.total_amount)}</strong>
+                                    </div>
+                                    <div className="d-flex justify-content-between mb-2">
+                                        <span>Delivery fee</span>
+                                        <strong>{formatInvoiceAmount(this.state.selectedOrder.delivery_charge)}</strong>
+                                    </div>
+                                    <div className="d-flex justify-content-between mb-3">
+                                        <span>Order total</span>
+                                        <strong>{formatInvoiceAmount(Number(this.state.selectedOrder.total_amount || 0) + Number(this.state.selectedOrder.delivery_charge || 0))}</strong>
+                                    </div>
+                                    <div className="mb-2"><span className="text-muted">Collection: </span>{this.state.selectedOrder.is_parcel === 'Yes' ? 'Home delivery' : 'Canteen pickup'}</div>
+                                    <div className="mb-2"><span className="text-muted">Status: </span>{this.state.selectedOrder.status || 'Pending'}</div>
+                                    {this.state.selectedOrder.delivery_partner?.name && (
+                                        <div className="mb-2"><span className="text-muted">Delivery partner: </span>{this.state.selectedOrder.delivery_partner.name}</div>
+                                    )}
+                                    {this.state.selectedOrder.notes && (
+                                        <div className="mt-3"><span className="text-muted">Note</span><p className="mb-0">{this.state.selectedOrder.notes}</p></div>
+                                    )}
+                                </div>
+                            )}
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button variant="danger" onClick={this.closeOrderDetails}>Close</Button>
+                        </Modal.Footer>
+                    </Modal>
+                    <MealOrderInvoice invoice={this.state.invoice} member={this.state.member} business={this.state.business} />
                 <br/>
                 <br/>
                 <br/>

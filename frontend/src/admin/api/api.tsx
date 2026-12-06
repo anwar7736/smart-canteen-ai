@@ -56,6 +56,7 @@ class api {
 	static EditDailyBazarCost   = this.baseURL + "EditDailyBazarCost";
 	static DeleteDailyBazarCost   = this.baseURL + "DeleteDailyBazarCost";
     static GetShopName   = this.baseURL + "GetPublicProfileInfo";
+    static GetInvoiceBusinessProfile = this.baseURL + "GetInvoiceBusinessProfile";
 	static GetProfileInfo   = this.baseURL + "GetProfileInfo";
 	static UpdateAdminProfile   = this.baseURL + "UpdateAdminProfile";
 	static ChangeMealStatus   = this.baseURL + "ChangeMealStatus";

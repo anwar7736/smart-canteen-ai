@@ -835,9 +835,9 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
                 onChange={(event) => updateUserForm('password_confirmation', event.target.value)} />
               {userFieldError('password_confirmation', 'tenant-user-password-confirmation')}
             </div>
-            <div className="flex justify-end gap-3 md:col-span-2">
-              <button type="button" className="rounded-lg border border-slate-700 px-4 py-2" onClick={() => setEditorOpen(false)} disabled={userPending}>Cancel</button>
-              <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={userPending}>
+            <div className="platform-modal-actions md:col-span-2">
+              <button type="button" className="modal-action-cancel" onClick={() => setEditorOpen(false)} disabled={userPending}>Cancel</button>
+              <button type="submit" className="modal-action-submit" disabled={userPending}>
                 {userPending ? 'Saving…' : editingUser ? 'Save changes' : 'Create user'}
               </button>
             </div>

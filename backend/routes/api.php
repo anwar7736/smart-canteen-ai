@@ -147,9 +147,12 @@ Route::middleware('throttle:password-reset')->group(function () {
 Route::get('/GetPublicProfileInfo', [AdminProfileController::class, 'GetPublicProfileInfo']);
 Route::get('/GetDailyMealItem', [DailyMealItemController::class, 'GetDayWiseMealItem']);
 Route::get('/GetMealRate', [MealRateController::class, 'GetMealRate']);
+Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed'])
+    ->get('/GetInvoiceBusinessProfile', [AdminProfileController::class, 'GetInvoiceBusinessProfile']);
 
 Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'role:user', 'owned.api'])->group(function () {
     Route::get('/user', fn (Request $request) => $request->user());
+    Route::get('/user/invoice-profile', [ProfileController::class, 'GetInvoiceMemberProfile']);
     Route::post('/user/assistant/message', [MemberAssistantController::class, 'message'])
         ->middleware('throttle:10,1');
     Route::post('/user/assistant/report', [MemberReportController::class, 'generate'])

@@ -351,7 +351,7 @@ class CustomerPage extends Component {
                             <h5 className="text-danger">{this.state.headerTitle}</h5>
                         </Modal.Header>
                         <Modal.Body>
-                            <Form noValidate onSubmit={this.SubmitForm}>
+                            <Form id="member-form" noValidate onSubmit={this.SubmitForm}>
                                 <Form.Group >
                                     <Form.Label>Name </Form.Label>
                                     <Form.Control value={name} isInvalid={Boolean(this.state.errors.name)} aria-invalid={Boolean(this.state.errors.name)} onChange={(e)=>this.setState({name : e.target.value, errors: {...this.state.errors, name: ''}, formError: ''})} type="text" placeholder="Member Name..." />
@@ -410,15 +410,20 @@ class CustomerPage extends Component {
                                 </Form.Group>
 
                                 {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
-                                <Button disabled={this.state.submitBtnText === 'Submitting...' || this.state.submitBtnText === 'Updating...'} className="btn form-control mt-4" variant="info" type="submit">
-                                    {this.state.submitBtnText}
-                                </Button>
-
                             </Form>
                         </Modal.Body>
                         <Modal.Footer>
                             <Button variant="danger" size="sm" onClick={this.modalClose}>
                                 Close
+                            </Button>
+                            <Button
+                                disabled={this.state.submitBtnText === 'Submitting...' || this.state.submitBtnText === 'Updating...'}
+                                variant="success"
+                                size="sm"
+                                type="submit"
+                                form="member-form"
+                            >
+                                {this.state.submitBtnText}
                             </Button>
                         </Modal.Footer>
                     </Modal>

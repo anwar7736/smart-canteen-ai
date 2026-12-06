@@ -644,17 +644,9 @@ export default function PlatformNotifications() {
                   dangerouslySetInnerHTML={{__html: sanitizeRichText(noticeDraft.body)}}
                 />
               </div>
-              <div className="message-form-actions flex flex-wrap justify-end gap-2">
-                <Button variant="outline-secondary" disabled={noticeBusy} onClick={() => setNoticeDraft(null)}>
-                  Edit message
-                </Button>
-                <Button variant="success" disabled={noticeBusy} onClick={() => void confirmNotice()}>
-                  {noticeBusy ? 'Sending…' : 'Confirm and send'}
-                </Button>
-              </div>
             </div>
           ) : (
-            <form onSubmit={prepareNotice} className="space-y-4">
+            <form id="platform-notice-form" onSubmit={prepareNotice} className="space-y-4">
               <p className="m-0 text-sm text-slate-400">
                 All active tenant administrators will receive this notice. You can review the recipient count before sending.
               </p>
@@ -687,19 +679,28 @@ export default function PlatformNotifications() {
                 />
                 {noticeErrors.body && <p id="platform-notice-body-error" className="mt-1 text-sm text-red-300" role="alert">{noticeErrors.body}</p>}
               </div>
-              <div className="message-form-actions flex justify-end">
-                <Button type="submit" variant="success" disabled={noticeBusy}>
-                  {noticeBusy ? 'Preparing…' : 'Review notice'}
-                </Button>
-              </div>
             </form>
           )}
         </Modal.Body>
-        {noticeDraft && (
-          <Modal.Footer className="border-slate-700 bg-slate-900">
-            <Button variant="outline-secondary" disabled={noticeBusy} onClick={closeNoticeModal}>Cancel</Button>
-          </Modal.Footer>
-        )}
+        <Modal.Footer className="border-slate-700 bg-slate-900">
+          {noticeDraft ? (
+            <>
+              <Button variant="danger" disabled={noticeBusy} onClick={() => setNoticeDraft(null)}>
+                Edit message
+              </Button>
+              <Button variant="success" disabled={noticeBusy} onClick={() => void confirmNotice()}>
+                {noticeBusy ? 'Sending…' : 'Confirm and send'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="danger" disabled={noticeBusy} onClick={closeNoticeModal}>Cancel</Button>
+              <Button type="submit" form="platform-notice-form" variant="success" disabled={noticeBusy}>
+                {noticeBusy ? 'Preparing…' : 'Review notice'}
+              </Button>
+            </>
+          )}
+        </Modal.Footer>
       </Modal>
       <Modal
         show={editingNotice !== null}
@@ -712,7 +713,7 @@ export default function PlatformNotifications() {
           <Modal.Title>Edit sent notice</Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-slate-900 text-slate-100">
-          <form onSubmit={saveEditedNotice} className="space-y-4">
+          <form id="edit-sent-notice-form" onSubmit={saveEditedNotice} className="space-y-4">
             <div>
               <label htmlFor="sent-notice-title" className="mb-1 block text-sm font-semibold">Title</label>
               <input
@@ -741,16 +742,16 @@ export default function PlatformNotifications() {
               />
               {editingNoticeErrors.body && <p className="mt-1 text-sm text-red-300" role="alert">{editingNoticeErrors.body}</p>}
             </div>
-            <div className="message-form-actions flex justify-end gap-2">
-              <Button type="button" variant="outline-secondary" disabled={editingNoticeBusy} onClick={() => setEditingNotice(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="success" disabled={editingNoticeBusy}>
-                {editingNoticeBusy ? 'Saving…' : 'Save changes'}
-              </Button>
-            </div>
           </form>
         </Modal.Body>
+        <Modal.Footer className="border-slate-700 bg-slate-900">
+          <Button variant="danger" disabled={editingNoticeBusy} onClick={() => setEditingNotice(null)}>
+            Cancel
+          </Button>
+          <Button type="submit" form="edit-sent-notice-form" variant="success" disabled={editingNoticeBusy}>
+            {editingNoticeBusy ? 'Saving…' : 'Save changes'}
+          </Button>
+        </Modal.Footer>
       </Modal>
     </section>
   );

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\AdminProfile;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,18 @@ class AdminProfileController extends Controller
     public function GetPublicProfileInfo()
     {
         return AdminProfile::query()->limit(1)->get(['shop_name', 'shop_logo']);
+    }
+
+    public function GetInvoiceBusinessProfile(TenantContext $tenantContext)
+    {
+        $profile = AdminProfile::query()->first();
+
+        return response()->json([
+            'shop_name' => $profile?->shop_name ?: $tenantContext->tenant()?->name,
+            'shop_address' => $profile?->shop_address,
+            'owner_phone' => $profile?->owner_phone,
+            'shop_logo' => $profile?->shop_logo,
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function UpdateAdminProfile(Request $req)

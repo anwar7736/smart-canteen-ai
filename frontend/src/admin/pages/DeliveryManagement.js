@@ -260,7 +260,7 @@ class DeliveryManagement extends Component {
                                 {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
                             </Modal.Body>
                             <Modal.Footer>
-                                <Button variant="secondary" onClick={this.closePartnerModal} disabled={this.state.savingPartner}>
+                                <Button variant="danger" onClick={this.closePartnerModal} disabled={this.state.savingPartner}>
                                     Cancel
                                 </Button>
                                 <Button type="submit" variant="success" disabled={this.state.savingPartner}>

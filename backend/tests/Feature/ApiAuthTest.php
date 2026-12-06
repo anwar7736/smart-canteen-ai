@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\OTPModel;
 use App\Models\MonthlyStatement;
 use App\Models\DeliveryPartner;
+use App\Models\AdminProfile;
 use App\Events\TenantDataChanged;
 use App\Events\UserAccessRevoked;
 use App\Models\MemberSignupVerification;
@@ -65,6 +66,75 @@ class ApiAuthTest extends TestCase
             ->getJson('/api/user')
             ->assertForbidden()
             ->assertJsonPath('message', 'Your account is inactive.');
+    }
+
+    public function test_invoice_business_profile_is_tenant_scoped_and_exposes_only_invoice_fields(): void
+    {
+        $tenant = Tenant::query()->firstOrFail();
+        app(TenantContext::class)->set($tenant);
+        AdminProfile::query()->delete();
+        AdminProfile::create([
+            'shop_name' => 'Northside Canteen',
+            'shop_address' => '12 Market Road',
+            'shop_owner' => 'Private Owner Name',
+            'owner_phone' => '01700000001',
+            'owner_email' => 'private-owner@example.test',
+            'username' => 'private-owner',
+            'shop_logo' => 'canteens/northside.png',
+        ]);
+        $member = $this->createUser('user', 'invoice-profile-member');
+        $token = $member->createToken('invoice-profile-test', ['user'])->plainTextToken;
+
+        $this->withHeader('X-Tenant-Slug', $tenant->slug)
+            ->getJson('/api/GetInvoiceBusinessProfile')
+            ->assertUnauthorized();
+
+        $this->withToken($token)
+            ->withHeader('X-Tenant-Slug', $tenant->slug)
+            ->getJson('/api/GetInvoiceBusinessProfile')
+            ->assertOk()
+            ->assertJsonPath('shop_name', 'Northside Canteen')
+            ->assertJsonPath('shop_address', '12 Market Road')
+            ->assertJsonPath('owner_phone', '01700000001')
+            ->assertJsonPath('shop_logo', 'canteens/northside.png')
+            ->assertJsonMissingPath('shop_owner')
+            ->assertJsonMissingPath('owner_email')
+            ->assertJsonMissingPath('username');
+    }
+
+    public function test_order_invoice_details_return_an_unambiguous_order_id_and_member_contact(): void
+    {
+        $tenant = Tenant::query()->firstOrFail();
+        app(TenantContext::class)->set($tenant);
+        $member = $this->createUser('user', 'invoice-order-member');
+        $orderId = DB::table('order_meals')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'user_id' => $member->id,
+            'token_no' => $member->token_no,
+            'lunch' => 1,
+            'lunch_amount' => 120,
+            'dinner' => 1,
+            'dinner_amount' => 140,
+            'total_meal' => 2,
+            'delivery_charge' => 25,
+            'total_amount' => 260,
+            'is_parcel' => 'Yes',
+            'status' => 'Processing',
+            'meal_given_date' => '2026-12-06',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $token = $member->createToken('invoice-order-test', ['user'])->plainTextToken;
+
+        $this->withToken($token)
+            ->withHeader('X-Tenant-Slug', $tenant->slug)
+            ->getJson("/api/GetMealByOrderId/{$orderId}")
+            ->assertOk()
+            ->assertJsonPath('0.order_id', $orderId)
+            ->assertJsonPath('0.name', $member->name)
+            ->assertJsonPath('0.email', $member->email)
+            ->assertJsonPath('0.phone', (string) $member->phone)
+            ->assertJsonPath('0.address', $member->address);
     }
 
     public function test_tenant_admin_suspending_a_member_revokes_tokens_and_broadcasts_access_revocation(): void

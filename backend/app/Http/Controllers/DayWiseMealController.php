@@ -26,6 +26,26 @@ class DayWiseMealController extends Controller
                 ->where(['order_meals.id'=>$order_id])
                 ->where('users.tenant_id', $tenantId)
                 ->where('order_meals.tenant_id', $tenantId)
+                ->select([
+                    'order_meals.id as order_id',
+                    'order_meals.token_no',
+                    'order_meals.meal_given_date',
+                    'order_meals.lunch',
+                    'order_meals.dinner',
+                    'order_meals.total_meal',
+                    'order_meals.lunch_amount',
+                    'order_meals.dinner_amount',
+                    'order_meals.total_amount',
+                    'order_meals.delivery_charge',
+                    'order_meals.is_parcel',
+                    'order_meals.status',
+                    'order_meals.notes',
+                    'order_meals.created_at',
+                    'users.name',
+                    'users.email',
+                    'users.phone',
+                    'users.address',
+                ])
                 ->get();
                 
         return $details;

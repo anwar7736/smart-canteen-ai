@@ -389,7 +389,7 @@ EditNotification=()=>{
 				<br/>
 			  <h5><center>Notification Send via Database</center></h5>
 			 <hr/>
-			   <form method="POST" onSubmit={this.SendMessage}>
+			   <form id="database-notification-form" method="POST" onSubmit={this.SendMessage}>
 			      <div className="form-group">
 			        <label htmlFor="database-title">Message Title :</label>
 			        <input type="text" className={`form-control ${this.state.errors.msg_title ? 'is-invalid' : ''}`} aria-invalid={Boolean(this.state.errors.msg_title)} value={msg_title} onChange={(e)=>this.setState({msg_title:e.target.value, errors: {...this.state.errors, msg_title: ''}, formError: ''})} placeholder="Enter message title..." id="database-title"/>
@@ -402,7 +402,6 @@ EditNotification=()=>{
 			      </div>
 				  {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
 			      <div className="notification-form-actions message-form-actions d-flex align-items-center gap-2 mt-3">
-			        <button type="submit" className="btn btn-success" disabled={this.state.isDisabled}>Send</button>
 				    <button type="button" onClick={this.clearForm} className="btn btn-outline-secondary">Clear</button>
 			      </div>
 			    </form>   
@@ -416,7 +415,7 @@ EditNotification=()=>{
 					<br/>
 			   <h5><center>Notification Send via E-mail</center></h5>
 			    <hr/>
-			  <form method="POST" onSubmit={this.sendEmail}>
+			  <form id="email-notification-form" method="POST" onSubmit={this.sendEmail}>
 			      <div className="form-group">
 			        <label htmlFor="email-sender">From :</label>
 			        <input type="email" className="form-control" value={sender_email}  disabled placeholder="Sender email address..." id="email-sender"/>
@@ -445,7 +444,6 @@ EditNotification=()=>{
 			      </div>
 				  {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
 			      <div className="notification-form-actions message-form-actions d-flex align-items-center gap-2 mt-3">
-			        <button type="submit" className="btn btn-success" disabled={this.state.isDisabled}>Send</button>
 			        <button type="button" onClick={this.clearForm} className="btn btn-outline-secondary">Clear</button>
 			      </div>
 			    </form> 
@@ -463,7 +461,17 @@ EditNotification=()=>{
 			)}
 					</Modal.Body>
 					<Modal.Footer>
-						<Button variant="outline-secondary" onClick={this.closeSendModal}>Close</Button>
+						<Button variant="danger" onClick={this.closeSendModal}>Close</Button>
+						{this.state.activeTab === 'database' && (
+                            <Button variant="success" type="submit" form="database-notification-form" disabled={this.state.isDisabled}>
+                                Send
+                            </Button>
+                        )}
+                        {this.state.activeTab === 'email' && (
+                            <Button variant="success" type="submit" form="email-notification-form" disabled={this.state.isDisabled}>
+                                Send
+                            </Button>
+                        )}
 					</Modal.Footer>
 				</Modal>
 		<div>

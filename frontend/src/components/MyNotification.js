@@ -19,6 +19,7 @@ class MyNotification extends React.Component{
 		notification_list : [],
 		showSendMessageModal: false,
 		sendMessageFormKey: 0,
+		sendMessageBusy: false,
 		showEditModal: false,
 		editingNotificationId: null,
 		editingTitle: '',
@@ -44,7 +45,7 @@ class MyNotification extends React.Component{
 	}
 
 	handleMessageSent = () => {
-		this.setState({showSendMessageModal: false});
+		this.setState({showSendMessageModal: false, sendMessageBusy: false});
 		this.loadNotifications();
 	}
 
@@ -52,6 +53,7 @@ class MyNotification extends React.Component{
 		this.setState((state) => ({
 			showSendMessageModal: true,
 			sendMessageFormKey: state.sendMessageFormKey + 1,
+			sendMessageBusy: false,
 		}));
 	}
 
@@ -180,7 +182,7 @@ class MyNotification extends React.Component{
 					</div>
 					<Modal
 						show={this.state.showSendMessageModal}
-						onHide={() => this.setState({showSendMessageModal: false})}
+						onHide={() => !this.state.sendMessageBusy && this.setState({showSendMessageModal: false})}
 						centered
 					>
 						<Modal.Header closeButton>
@@ -191,8 +193,15 @@ class MyNotification extends React.Component{
 								key={this.state.sendMessageFormKey}
 								inModal
 								onSuccess={this.handleMessageSent}
+								onBusyChange={(sendMessageBusy) => this.setState({sendMessageBusy})}
 							/>
 						</Modal.Body>
+						<Modal.Footer>
+							<Button variant="danger" disabled={this.state.sendMessageBusy} onClick={() => this.setState({showSendMessageModal: false})}>Close</Button>
+							<Button variant="success" type="submit" form="send-message-modal-form" disabled={this.state.sendMessageBusy}>
+								{this.state.sendMessageBusy ? 'Sending…' : 'Send message'}
+							</Button>
+						</Modal.Footer>
 					</Modal>
 					<Modal show={this.state.showEditModal} onHide={() => !this.state.editBusy && this.setState({showEditModal: false})} centered>
 						<Modal.Header closeButton>
@@ -224,7 +233,7 @@ class MyNotification extends React.Component{
 							{this.state.editErrors.msg_body && <p className="field-error" role="alert">{this.state.editErrors.msg_body}</p>}
 						</Modal.Body>
 						<Modal.Footer>
-							<Button variant="outline-secondary" disabled={this.state.editBusy} onClick={() => this.setState({showEditModal: false})}>Cancel</Button>
+							<Button variant="danger" disabled={this.state.editBusy} onClick={() => this.setState({showEditModal: false})}>Cancel</Button>
 							<Button variant="success" disabled={this.state.editBusy} onClick={this.saveNotification}>
 								{this.state.editBusy ? 'Saving…' : 'Save changes'}
 							</Button>

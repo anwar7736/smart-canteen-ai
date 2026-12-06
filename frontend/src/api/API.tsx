@@ -42,6 +42,8 @@ class API {
 	static GetUserProfile   = this.baseURL + "GetUserProfile";
 	static GetShopName   = this.baseURL + "GetPublicProfileInfo";
 	static GetShopLogo   = this.baseURL + "GetPublicProfileInfo";
+	static GetInvoiceBusinessProfile = this.baseURL + "GetInvoiceBusinessProfile";
+	static GetUserInvoiceProfile = this.baseURL + "user/invoice-profile";
 	static UpdateProfile   = this.baseURL + "UpdateProfile";
 	static GetDailyMealItem   = this.baseURL + "GetDailyMealItem";
 	static SendMessage   = this.baseURL + "SendMessage";
