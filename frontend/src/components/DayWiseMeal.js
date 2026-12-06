@@ -5,7 +5,7 @@ import Axios from 'axios';
 import API from '../api/API';
 import cogoToast from '../utils/cogoToast';
 import {getCurrentMonthDateRange} from '../utils/dateRange';
-import MealOrderInvoice, {formatInvoiceAmount, formatInvoiceDate} from './MealOrderInvoice';
+import MealOrderInvoice from './MealOrderInvoice';
 
 class DayWiseMeal extends React.Component{
         state={
@@ -16,6 +16,7 @@ class DayWiseMeal extends React.Component{
             business : null,
             selectedOrder: null,
             invoice   : null,
+            isPrintingInvoice: false,
             ...getCurrentMonthDateRange(),
             filterError: '',
         }
@@ -57,11 +58,11 @@ class DayWiseMeal extends React.Component{
 
     handleAfterPrint=()=>{
         document.body.classList.remove('printing-day-meal-invoice');
-        this.setState({invoice: null});
+        this.setState({invoice: null, isPrintingInvoice: false});
     }
 
     printOrder=(order)=>{
-        this.setState({invoice: order}, ()=>{
+        this.setState({invoice: order, isPrintingInvoice: true}, ()=>{
             window.requestAnimationFrame(()=>{
                 document.body.classList.add('printing-day-meal-invoice');
                 window.print();
@@ -175,10 +176,10 @@ class DayWiseMeal extends React.Component{
                             type="button"
                             onClick={()=>this.setState({selectedOrder: row})}
                             className="table-action-button table-action-success"
-                            title="View order details"
-                            aria-label="View order details"
+                            title="Preview order invoice"
+                            aria-label="Preview order invoice"
                         >
-                            <i className="fa fa-book"/>
+                            <i className="fa fa-eye"/>
                         </button>
                         <button
                             type="button"
@@ -213,55 +214,29 @@ class DayWiseMeal extends React.Component{
                         columns={columns}
                         data={this.state.dataTable}
                     />
-                    <Modal centered show={Boolean(this.state.selectedOrder)} onHide={this.closeOrderDetails}>
+                    <Modal centered size="xl" scrollable show={Boolean(this.state.selectedOrder) && !this.state.isPrintingInvoice} onHide={this.closeOrderDetails}>
                         <Modal.Header closeButton>
-                            <Modal.Title>Order details</Modal.Title>
+                            <Modal.Title>Order invoice preview</Modal.Title>
                         </Modal.Header>
                         <Modal.Body>
-                            {this.state.selectedOrder && (
-                                <div className="order-details">
-                                    <div className="mb-3">
-                                        <span className="text-muted">Meal date</span>
-                                        <strong className="d-block">{formatInvoiceDate(this.state.selectedOrder.meal_given_date)}</strong>
-                                    </div>
-                                    <div className="mb-3">
-                                        <span className="text-muted">Member token</span>
-                                        <strong className="d-block">#{this.state.selectedOrder.token_no || this.state.member?.token_no || '—'}</strong>
-                                    </div>
-                                    <div className="d-flex justify-content-between mb-2">
-                                        <span>Lunch</span>
-                                        <strong>{this.state.selectedOrder.lunch || 0} × {formatInvoiceAmount(this.state.selectedOrder.lunch ? Number(this.state.selectedOrder.lunch_amount || 0) / Number(this.state.selectedOrder.lunch) : 0)}</strong>
-                                    </div>
-                                    <div className="d-flex justify-content-between mb-2">
-                                        <span>Dinner</span>
-                                        <strong>{this.state.selectedOrder.dinner || 0} × {formatInvoiceAmount(this.state.selectedOrder.dinner ? Number(this.state.selectedOrder.dinner_amount || 0) / Number(this.state.selectedOrder.dinner) : 0)}</strong>
-                                    </div>
-                                    <hr/>
-                                    <div className="d-flex justify-content-between mb-2">
-                                        <span>Meal subtotal</span>
-                                        <strong>{formatInvoiceAmount(this.state.selectedOrder.total_amount)}</strong>
-                                    </div>
-                                    <div className="d-flex justify-content-between mb-2">
-                                        <span>Delivery fee</span>
-                                        <strong>{formatInvoiceAmount(this.state.selectedOrder.delivery_charge)}</strong>
-                                    </div>
-                                    <div className="d-flex justify-content-between mb-3">
-                                        <span>Order total</span>
-                                        <strong>{formatInvoiceAmount(Number(this.state.selectedOrder.total_amount || 0) + Number(this.state.selectedOrder.delivery_charge || 0))}</strong>
-                                    </div>
-                                    <div className="mb-2"><span className="text-muted">Collection: </span>{this.state.selectedOrder.is_parcel === 'Yes' ? 'Home delivery' : 'Canteen pickup'}</div>
-                                    <div className="mb-2"><span className="text-muted">Status: </span>{this.state.selectedOrder.status || 'Pending'}</div>
-                                    {this.state.selectedOrder.delivery_partner?.name && (
-                                        <div className="mb-2"><span className="text-muted">Delivery partner: </span>{this.state.selectedOrder.delivery_partner.name}</div>
-                                    )}
-                                    {this.state.selectedOrder.notes && (
-                                        <div className="mt-3"><span className="text-muted">Note</span><p className="mb-0">{this.state.selectedOrder.notes}</p></div>
-                                    )}
-                                </div>
+                            {this.state.selectedOrder && !this.state.isPrintingInvoice && (
+                                <MealOrderInvoice
+                                    invoice={this.state.selectedOrder}
+                                    member={this.state.member}
+                                    business={this.state.business}
+                                    preview
+                                />
                             )}
                         </Modal.Body>
                         <Modal.Footer>
                             <Button variant="danger" onClick={this.closeOrderDetails}>Close</Button>
+                            <Button
+                                variant="primary"
+                                onClick={()=>this.printOrder(this.state.selectedOrder)}
+                                disabled={!this.state.selectedOrder}
+                            >
+                                Print invoice
+                            </Button>
                         </Modal.Footer>
                     </Modal>
                     <MealOrderInvoice invoice={this.state.invoice} member={this.state.member} business={this.state.business} />

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1280 800" role="img" aria-labelledby="title description">
+  <title id="title">Conceptual Smart CanteenAI entity relationships</title>
+  <desc id="description">A tenant is associated with users, meal settings, orders, payments, statements, expenses, notifications, and support conversations. Subscription plans connect to tenant subscriptions and subscription payments. Users are associated with orders, payment records, statements, and support messages.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#71879a"/>
+    </marker>
+    <style>
+      .title { font: 700 27px Arial, sans-serif; fill: #14283f; }
+      .entity { fill: #f3f8fb; stroke: #8ca4b8; stroke-width: 2; rx: 10; }
+      .tenant { fill: #e6f6f2; stroke: #087f76; }
+      .platform { fill: #fff7e8; stroke: #c7882e; }
+      .name { font: 700 16px Arial, sans-serif; fill: #14283f; }
+      .fields { font: 13px Arial, sans-serif; fill: #526579; }
+      .rel { fill: none; stroke: #71879a; stroke-width: 2; marker-end: url(#arrow); }
+      .note { font: 13px Arial, sans-serif; fill: #526579; }
+    </style>
+  </defs>
+  <rect width="1280" height="800" fill="#ffffff"/>
+  <text class="title" x="40" y="48">Conceptual Entity Relationship Overview</text>
+  <rect class="entity tenant" x="40" y="100" width="190" height="94"/>
+  <text class="name" x="135" y="132" text-anchor="middle">Tenant</text>
+  <text class="fields" x="135" y="157" text-anchor="middle">id, name, slug, status</text>
+  <rect class="entity" x="330" y="92" width="210" height="108"/>
+  <text class="name" x="435" y="124" text-anchor="middle">Users</text>
+  <text class="fields" x="435" y="150" text-anchor="middle">tenant_id, role, status</text>
+  <text class="fields" x="435" y="172" text-anchor="middle">member identity fields</text>
+  <rect class="entity" x="650" y="92" width="210" height="108"/>
+  <text class="name" x="755" y="124" text-anchor="middle">Order Meals</text>
+  <text class="fields" x="755" y="150" text-anchor="middle">tenant_id, user, date</text>
+  <text class="fields" x="755" y="172" text-anchor="middle">quantities, charges, status</text>
+  <rect class="entity" x="970" y="92" width="230" height="108"/>
+  <text class="name" x="1085" y="124" text-anchor="middle">Payments / Statements</text>
+  <text class="fields" x="1085" y="150" text-anchor="middle">tenant_id, member, period</text>
+  <text class="fields" x="1085" y="172" text-anchor="middle">amounts and status</text>
+  <rect class="entity platform" x="40" y="320" width="210" height="108"/>
+  <text class="name" x="145" y="352" text-anchor="middle">Subscription Plans</text>
+  <text class="fields" x="145" y="378" text-anchor="middle">price, interval, features</text>
+  <text class="fields" x="145" y="400" text-anchor="middle">platform-managed</text>
+  <rect class="entity tenant" x="350" y="320" width="220" height="108"/>
+  <text class="name" x="460" y="352" text-anchor="middle">Tenant Subscriptions</text>
+  <text class="fields" x="460" y="378" text-anchor="middle">tenant_id, plan_id, status</text>
+  <text class="fields" x="460" y="400" text-anchor="middle">period and trial dates</text>
+  <rect class="entity" x="680" y="320" width="220" height="108"/>
+  <text class="name" x="790" y="352" text-anchor="middle">Subscription Payments</text>
+  <text class="fields" x="790" y="378" text-anchor="middle">subscription, amount</text>
+  <text class="fields" x="790" y="400" text-anchor="middle">gateway and status</text>
+  <rect class="entity" x="980" y="320" width="220" height="108"/>
+  <text class="name" x="1090" y="352" text-anchor="middle">Meal Configuration</text>
+  <text class="fields" x="1090" y="378" text-anchor="middle">daily meal items</text>
+  <text class="fields" x="1090" y="400" text-anchor="middle">meal rates</text>
+  <rect class="entity" x="40" y="566" width="220" height="108"/>
+  <text class="name" x="150" y="598" text-anchor="middle">Bazar Costs</text>
+  <text class="fields" x="150" y="624" text-anchor="middle">tenant_id, date, amount</text>
+  <text class="fields" x="150" y="646" text-anchor="middle">description and archive state</text>
+  <rect class="entity" x="360" y="566" width="220" height="108"/>
+  <text class="name" x="470" y="598" text-anchor="middle">Notifications</text>
+  <text class="fields" x="470" y="624" text-anchor="middle">tenant-scoped content</text>
+  <text class="fields" x="470" y="646" text-anchor="middle">recipient/read details</text>
+  <rect class="entity" x="690" y="566" width="230" height="108"/>
+  <text class="name" x="805" y="598" text-anchor="middle">Support Conversations</text>
+  <text class="fields" x="805" y="624" text-anchor="middle">participants and context</text>
+  <text class="fields" x="805" y="646" text-anchor="middle">support messages</text>
+  <rect class="entity" x="1010" y="566" width="190" height="108"/>
+  <text class="name" x="1105" y="598" text-anchor="middle">Delivery Partners</text>
+  <text class="fields" x="1105" y="624" text-anchor="middle">tenant_id, details</text>
+  <text class="fields" x="1105" y="646" text-anchor="middle">active status</text>
+  <path class="rel" d="M230 146 H324"/>
+  <path class="rel" d="M540 146 H644"/>
+  <path class="rel" d="M540 170 C700 245 900 245 970 170"/>
+  <path class="rel" d="M230 168 C260 260 316 350 344 365"/>
+  <path class="rel" d="M250 374 H344"/>
+  <path class="rel" d="M570 374 H674"/>
+  <path class="rel" d="M135 194 V276 H1085 V314"/>
+  <path class="rel" d="M135 194 V530 H150 V560"/>
+  <path class="rel" d="M190 194 C240 390 340 500 430 560"/>
+  <path class="rel" d="M220 180 C360 460 570 510 690 586"/>
+  <path class="rel" d="M230 182 C520 480 850 510 1010 590"/>
+  <text class="note" x="40" y="724">Tenant-owned records are scoped to a tenant. Lines represent conceptual associations, not a complete physical foreign-key specification.</text>
+</svg>

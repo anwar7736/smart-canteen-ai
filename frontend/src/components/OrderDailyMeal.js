@@ -9,6 +9,7 @@ import {Navigate} from 'react-router-dom';
 import cogoToast from '../utils/cogoToast';
 import {getFieldErrors, getFormError} from '../utils/formValidation';
 import {getCurrentMonthDateRange} from '../utils/dateRange';
+import MealOrderInvoice from './MealOrderInvoice';
 
 function getNextMealDate() {
     const date = new Date();
@@ -50,22 +51,76 @@ class UserList extends React.Component{
             errors : {},
             formError : '',
             saving : false,
+            invoiceMember: null,
+            invoiceBusiness: null,
+            invoicePreview: null,
+            invoice: null,
+            isPrintingInvoice: false,
 
         }
     componentDidMount(){
          const user_id = localStorage.getItem('id');
          const token_no = localStorage.getItem('token_no');
          const name = localStorage.getItem('name');
+         const invoiceMember = {
+             name: name || '',
+             phone: localStorage.getItem('phone') || '',
+             address: localStorage.getItem('address') || '',
+             token_no: token_no || '',
+         };
          window.addEventListener('tenant-data-changed', this.handleTenantDataChanged);
+         window.addEventListener('afterprint', this.handleAfterPrint);
          this.setState({user_id : user_id, token_no : token_no, name: name}, () => {
              this.loadOrdersByDateRange();
          });
+         this.setState({invoiceMember});
+         Axios.get(API.GetInvoiceBusinessProfile)
+             .then(({data}) => this.setState({invoiceBusiness: data}))
+             .catch(error => {
+                 console.error('Unable to load invoice business details:', error);
+                 cogoToast.error('Business details could not be loaded for the invoice.');
+             });
+         Axios.get(API.GetUserInvoiceProfile)
+             .then(({data}) => this.setState(current => ({
+                 invoiceMember: {
+                     ...current.invoiceMember,
+                     name: data.name || current.invoiceMember?.name || '',
+                     phone: data.phone || current.invoiceMember?.phone || '',
+                     address: data.address || current.invoiceMember?.address || '',
+                     token_no: data.token_no || current.invoiceMember?.token_no || '',
+                 },
+             })))
+             .catch(error => console.error('Unable to load member invoice details:', error));
          this.loadDeliveryConfig();
      }
 
     componentWillUnmount(){
         window.removeEventListener('tenant-data-changed', this.handleTenantDataChanged);
+        window.removeEventListener('afterprint', this.handleAfterPrint);
+        document.body.classList.remove('printing-day-meal-invoice');
         clearTimeout(this.undoTimer);
+    }
+
+    handleAfterPrint=()=>{
+        document.body.classList.remove('printing-day-meal-invoice');
+        this.setState({invoice: null, isPrintingInvoice: false});
+    }
+
+    previewInvoice=(order)=>{
+        this.setState({invoicePreview: order});
+    }
+
+    closeInvoicePreview=()=>{
+        this.setState({invoicePreview: null});
+    }
+
+    printInvoice=(order)=>{
+        this.setState({invoice: order, isPrintingInvoice: true}, ()=>{
+            window.requestAnimationFrame(()=>{
+                document.body.classList.add('printing-day-meal-invoice');
+                window.print();
+            });
+        });
     }
 
     handleTenantDataChanged=()=>{
@@ -406,18 +461,34 @@ class UserList extends React.Component{
                 name: 'Action',
                 selector: 'id',
                 sortable: false,
-                width: '145px',
-                minWidth: '145px',
-                cell: row => row.status === 'Cancelled' ? (
-                    <span className="text-muted">Cancelled</span>
-                ) : row.status === 'Pending' ? (
+                width: '210px',
+                minWidth: '210px',
+                cell: row => (
                     <div className="table-action-group">
-                        {row.order_editable && (
+                        <button
+                            type="button"
+                            onClick={()=>this.previewInvoice(row)}
+                            className="table-action-button table-action-success"
+                            title="Preview order invoice"
+                            aria-label="Preview order invoice"
+                        >
+                            <i className="fa fa-eye"/>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={()=>this.printInvoice(row)}
+                            className="table-action-button table-action-danger"
+                            title="Print order invoice"
+                            aria-label="Print order invoice"
+                        >
+                            <i className="fa fa-print"/>
+                        </button>
+                        {row.status === 'Pending' && row.order_editable && (
                             <button type="button" onClick={this.editIconOnClick.bind(this,row)} className="table-action-button table-action-success" title="Edit meal order" aria-label="Edit meal order">
                                 <i className="fa fa-edit"/>
                             </button>
                         )}
-                        {row.cancel_editable && (
+                        {row.status === 'Pending' && row.cancel_editable && (
                             <button type="button" onClick={async()=>{
                                 if(await confirmAction({
                                     title: 'Cancel this meal order?',
@@ -430,11 +501,11 @@ class UserList extends React.Component{
                                 <i className="fa fa-trash-alt"/>
                             </button>
                         )}
-                        {!row.order_editable && !row.cancel_editable && (
+                        {row.status === 'Pending' && !row.order_editable && !row.cancel_editable && (
                             <span className="text-muted" title="The meal editing deadline has passed">Deadline passed</span>
                         )}
                     </div>
-                ) : <span className="text-muted">—</span>
+                )
             },
         ];
  	return(
@@ -558,6 +629,43 @@ class UserList extends React.Component{
                         </button>
                     </Modal.Footer>
                 </Modal>
+                <Modal
+                    centered
+                    scrollable
+                    size="xl"
+                    show={Boolean(this.state.invoicePreview) && !this.state.isPrintingInvoice}
+                    onHide={this.closeInvoicePreview}
+                    className="invoice-preview-modal"
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>Order invoice preview</Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!this.state.isPrintingInvoice && (
+                            <MealOrderInvoice
+                                invoice={this.state.invoicePreview}
+                                member={this.state.invoiceMember}
+                                business={this.state.invoiceBusiness}
+                                preview
+                            />
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={this.closeInvoicePreview}>Close</Button>
+                        <Button
+                            variant="primary"
+                            onClick={()=>this.printInvoice(this.state.invoicePreview)}
+                            disabled={!this.state.invoicePreview}
+                        >
+                            Print invoice
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                <MealOrderInvoice
+                    invoice={this.state.invoice}
+                    member={this.state.invoiceMember}
+                    business={this.state.invoiceBusiness}
+                />
  		</Fragment>
  		)
  }

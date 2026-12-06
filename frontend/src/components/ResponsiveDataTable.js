@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import DataTable from 'react-data-table-component';
+import {downloadExcelFile} from '../utils/excelExport.js';
 
 function getSelectorValue(row, selector, rowIndex) {
     if (typeof selector === 'function') return selector(row, rowIndex);
@@ -99,6 +100,15 @@ function ResponsiveDataTable({columns = [], data = [], paginationPerPage = 5, ..
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    function exportExcel() {
+        const headers = exportColumns.map((column) => toPlainText(column.name || ''));
+        const rows = filteredRows.map((row, rowIndex) => exportColumns.map((column) => {
+            const value = getCellValue(row, column, rowIndex);
+            return typeof value === 'number' || typeof value === 'boolean' ? value : toPlainText(value);
+        }));
+        void downloadExcelFile({headers, rows});
+    }
+
     function selectMobileRow(row, checked) {
         const rowKey = String(row[keyField]);
         const nextKeys = props.selectableRowsSingle
@@ -145,8 +155,16 @@ function ResponsiveDataTable({columns = [], data = [], paginationPerPage = 5, ..
                     />
                 </label>
                 <div className="responsive-data-actions">
-                    <button type="button" className="btn btn-outline-success btn-sm" onClick={exportCsv}>Export CSV</button>
-                    <button type="button" className="btn btn-outline-secondary btn-sm" onClick={printTable}>Print</button>
+                    <button type="button" className="btn btn-outline-success btn-sm responsive-data-export-csv" onClick={exportCsv}>Export CSV</button>
+                    <button
+                        type="button"
+                        className="btn btn-outline-success btn-sm responsive-data-export-excel"
+                        onClick={exportExcel}
+                        disabled={exportColumns.length === 0}
+                    >
+                        Download Excel
+                    </button>
+                    <button type="button" className="btn btn-outline-secondary btn-sm responsive-data-print" onClick={printTable}>Print</button>
                 </div>
             </div>
             <div className="responsive-data-desktop">

@@ -1,5 +1,5 @@
 {
-  "short_name": "Smart CanteenAI",
+  "short_name": "Member",
   "name": "Smart CanteenAI",
   "id": "/canteen-member-app",
   "related_applications": [
@@ -27,7 +27,7 @@
       "sizes": "512x512"
     }
   ],
-  "start_url": "/",
+  "start_url": "/?pwa_app=canteen-member",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#101827",

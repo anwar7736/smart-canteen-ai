@@ -3698,8 +3698,8 @@ body {
 
   .responsive-data-toolbar {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
     gap: 12px;
     margin-bottom: 12px;
   }
@@ -3723,7 +3723,17 @@ body {
   }
 
   .responsive-data-actions {
+    display: flex;
+    width: 100%;
+  }
+
+  .responsive-data-actions .responsive-data-export-csv,
+  .responsive-data-actions .responsive-data-print {
     display: none;
+  }
+
+  .responsive-data-actions .responsive-data-export-excel {
+    width: 100%;
   }
 
   .responsive-data-card {

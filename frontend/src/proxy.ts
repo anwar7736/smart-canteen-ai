@@ -79,6 +79,10 @@ export async function proxy(request: NextRequest) {
       : `${tenantBasePath}${isAdminRoute ? '/admin/login' : '/login'}`;
   const signInUrl = new URL(signInPath, request.url);
   signInUrl.searchParams.set('callbackUrl', tenantMatch ? tenantPath : pathname);
+  const pwaApp = request.nextUrl.searchParams.get('pwa_app');
+  if (pwaApp && ['canteen-member', 'canteen-admin', 'platform-admin'].includes(pwaApp)) {
+    signInUrl.searchParams.set('pwa_app', pwaApp);
+  }
   return NextResponse.redirect(signInUrl);
 }
 

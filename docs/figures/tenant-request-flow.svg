@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="838" viewBox="0 0 1100 900" role="img" aria-labelledby="title description">
+  <title id="title">Tenant-scoped request lifecycle</title>
+  <desc id="description">A tenant request carries the tenant slug through the frontend to the Laravel API. The API resolves an active tenant, authenticates the user, checks membership and role, and performs a scoped query. Invalid tenant or unauthorized requests are denied.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#46617a"/>
+    </marker>
+    <style>
+      .title { font: 700 27px Arial, sans-serif; fill: #14283f; }
+      .label { font: 700 17px Arial, sans-serif; fill: #14283f; }
+      .sub { font: 14px Arial, sans-serif; fill: #526579; }
+      .edge { font: 13px Arial, sans-serif; fill: #526579; }
+      .box { fill: #f3f8fb; stroke: #8ca4b8; stroke-width: 2; rx: 12; }
+      .secure { fill: #e6f6f2; stroke: #087f76; }
+      .deny { fill: #fff0ef; stroke: #c5544d; }
+      .line { fill: none; stroke: #46617a; stroke-width: 2.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1100" height="900" fill="#ffffff"/>
+  <text class="title" x="48" y="52">Tenant-Scoped Request Lifecycle</text>
+  <text class="sub" x="48" y="78">A representative path for a protected tenant API operation</text>
+  <rect class="box" x="350" y="112" width="400" height="66"/>
+  <text class="label" x="550" y="140" text-anchor="middle">Browser sends an authenticated request</text>
+  <text class="sub" x="550" y="162" text-anchor="middle">Tenant workspace is selected by its slug</text>
+  <rect class="box" x="350" y="222" width="400" height="72"/>
+  <text class="label" x="550" y="252" text-anchor="middle">Next.js frontend and API proxy</text>
+  <text class="sub" x="550" y="276" text-anchor="middle">Adds X-Tenant-Slug and forwards API request</text>
+  <path class="line" d="M550 178 V216"/>
+  <rect class="box secure" x="350" y="340" width="400" height="72"/>
+  <text class="label" x="550" y="370" text-anchor="middle">ResolveTenant middleware</text>
+  <text class="sub" x="550" y="394" text-anchor="middle">Finds the active tenant and attaches request context</text>
+  <path class="line" d="M550 294 V334"/>
+  <polygon points="550,444 670,500 550,556 430,500" fill="#fff7e8" stroke="#c7882e" stroke-width="2"/>
+  <text class="label" x="550" y="494" text-anchor="middle">Tenant found</text>
+  <text class="label" x="550" y="516" text-anchor="middle">and active?</text>
+  <path class="line" d="M550 412 V438"/>
+  <rect class="box deny" x="54" y="466" width="260" height="72"/>
+  <text class="label" x="184" y="496" text-anchor="middle">Deny request</text>
+  <text class="sub" x="184" y="520" text-anchor="middle">Invalid or inactive tenant</text>
+  <path class="line" d="M430 500 H320"/>
+  <text class="edge" x="370" y="488">No</text>
+  <rect class="box secure" x="350" y="600" width="400" height="76"/>
+  <text class="label" x="550" y="630" text-anchor="middle">Authentication and access checks</text>
+  <text class="sub" x="550" y="654" text-anchor="middle">Verify identity, role, account status, and tenant membership</text>
+  <path class="line" d="M550 556 V594"/>
+  <text class="edge" x="565" y="580">Yes</text>
+  <polygon points="550,698 650,744 550,790 450,744" fill="#fff7e8" stroke="#c7882e" stroke-width="2"/>
+  <text class="label" x="550" y="740" text-anchor="middle">Authorized?</text>
+  <text class="sub" x="550" y="760" text-anchor="middle">Role and membership valid</text>
+  <path class="line" d="M550 676 V692"/>
+  <rect class="box deny" x="790" y="708" width="260" height="76"/>
+  <text class="label" x="920" y="738" text-anchor="middle">Deny request</text>
+  <text class="sub" x="920" y="762" text-anchor="middle">Unauthorized or wrong tenant</text>
+  <path class="line" d="M650 744 H784"/>
+  <text class="edge" x="710" y="732">No</text>
+  <rect class="box secure" x="350" y="812" width="400" height="70"/>
+  <text class="label" x="550" y="840" text-anchor="middle">Authorized, tenant-scoped operation</text>
+  <text class="sub" x="550" y="864" text-anchor="middle">Controller and model scope tenant data</text>
+  <path class="line" d="M550 790 V806"/>
+  <text class="edge" x="565" y="804">Yes</text>
+</svg>

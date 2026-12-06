@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="632" viewBox="0 0 1200 740" role="img" aria-labelledby="title description">
+  <title id="title">Smart CanteenAI use-case overview</title>
+  <desc id="description">Visitors register tenants. Platform administrators manage tenants, plans, and platform support. Tenant administrators manage members, menus, orders, payments, and delivery and review assistant drafts. Members place meal orders, view statements, and communicate with the canteen.</desc>
+  <defs>
+    <style>
+      .title { font: 700 27px Arial, sans-serif; fill: #14283f; }
+      .actor { fill: #f3f8fb; stroke: #8ca4b8; stroke-width: 2; rx: 12; }
+      .boundary { fill: #fbfdff; stroke: #93a8ba; stroke-width: 2; stroke-dasharray: 8 6; rx: 20; }
+      .use { fill: #e6f6f2; stroke: #087f76; stroke-width: 2; }
+      .label { font: 700 16px Arial, sans-serif; fill: #14283f; }
+      .small { font: 14px Arial, sans-serif; fill: #526579; }
+      .line { fill: none; stroke: #667e91; stroke-width: 1.8; }
+    </style>
+  </defs>
+  <rect width="1200" height="740" fill="#ffffff"/>
+  <text class="title" x="42" y="52">Representative Role-Based Use Cases</text>
+  <rect class="boundary" x="280" y="92" width="880" height="598"/>
+  <text class="label" x="720" y="124" text-anchor="middle">Smart CanteenAI</text>
+  <path class="line" d="M240 179 H320"/>
+  <path class="line" d="M240 313 H260 V136 H750 V148"/>
+  <path class="line" d="M240 313 H260 V136 H1030 V148"/>
+  <path class="line" d="M240 467 H320 V354"/>
+  <path class="line" d="M240 467 H620 V354"/>
+  <path class="line" d="M240 467 H900 V354"/>
+  <path class="line" d="M240 605 H320 V534"/>
+  <path class="line" d="M240 605 H620 V534"/>
+  <path class="line" d="M240 605 H900 V534"/>
+  <rect class="actor" x="40" y="144" width="200" height="70"/>
+  <text class="label" x="140" y="174" text-anchor="middle">Visitor / applicant</text>
+  <text class="small" x="140" y="196" text-anchor="middle">Public access</text>
+  <rect class="actor" x="40" y="278" width="200" height="70"/>
+  <text class="label" x="140" y="308" text-anchor="middle">Platform admin</text>
+  <text class="small" x="140" y="330" text-anchor="middle">Cross-tenant service</text>
+  <rect class="actor" x="40" y="432" width="200" height="70"/>
+  <text class="label" x="140" y="462" text-anchor="middle">Tenant admin</text>
+  <text class="small" x="140" y="484" text-anchor="middle">Canteen operations</text>
+  <rect class="actor" x="40" y="570" width="200" height="70"/>
+  <text class="label" x="140" y="600" text-anchor="middle">Member</text>
+  <text class="small" x="140" y="622" text-anchor="middle">Personal workspace</text>
+  <ellipse class="use" cx="450" cy="190" rx="130" ry="42"/>
+  <text class="label" x="450" y="196" text-anchor="middle">Register a tenant</text>
+  <ellipse class="use" cx="750" cy="190" rx="130" ry="42"/>
+  <text class="label" x="750" y="196" text-anchor="middle">Manage plans</text>
+  <ellipse class="use" cx="1030" cy="190" rx="112" ry="42"/>
+  <text class="label" x="1030" y="196" text-anchor="middle">Handle platform support</text>
+  <ellipse class="use" cx="450" cy="340" rx="130" ry="42"/>
+  <text class="label" x="450" y="336" text-anchor="middle">Manage members</text>
+  <text class="small" x="450" y="357" text-anchor="middle">and meal settings</text>
+  <ellipse class="use" cx="750" cy="340" rx="130" ry="42"/>
+  <text class="label" x="750" y="336" text-anchor="middle">Manage orders</text>
+  <text class="small" x="750" y="357" text-anchor="middle">payments and delivery</text>
+  <ellipse class="use" cx="1030" cy="340" rx="112" ry="42"/>
+  <text class="label" x="1030" y="336" text-anchor="middle">Review assistant</text>
+  <text class="small" x="1030" y="357" text-anchor="middle">draft and confirm</text>
+  <ellipse class="use" cx="450" cy="520" rx="130" ry="42"/>
+  <text class="label" x="450" y="516" text-anchor="middle">Place meal orders</text>
+  <text class="small" x="450" y="537" text-anchor="middle">and review history</text>
+  <ellipse class="use" cx="750" cy="520" rx="130" ry="42"/>
+  <text class="label" x="750" y="516" text-anchor="middle">View payments</text>
+  <text class="small" x="750" y="537" text-anchor="middle">and statements</text>
+  <ellipse class="use" cx="1030" cy="520" rx="112" ry="42"/>
+  <text class="label" x="1030" y="516" text-anchor="middle">Read messages</text>
+  <text class="small" x="1030" y="537" text-anchor="middle">and contact admin</text>
+</svg>

@@ -16,7 +16,7 @@ export const formatInvoiceAmount = value => `৳${Number(value || 0).toLocaleStr
     maximumFractionDigits: 2,
 })}`;
 
-const MealOrderInvoice = ({invoice, member, business}) => {
+const MealOrderInvoice = ({invoice, member, business, preview = false}) => {
     if (!invoice) return null;
 
     const customerName = invoice.name || (member && member.name) || 'Member';
@@ -26,11 +26,11 @@ const MealOrderInvoice = ({invoice, member, business}) => {
     const orderId = invoice.order_id || invoice.id;
     const lunchQuantity = Number(invoice.lunch || 0);
     const dinnerQuantity = Number(invoice.dinner || 0);
-    const mealSubtotal = Number(invoice.total_amount || 0);
     const deliveryCharge = Number(invoice.delivery_charge || 0);
+    const mealSubtotal = Math.max(0, Number(invoice.total_amount || 0) - deliveryCharge);
 
     return (
-        <section className="day-meal-invoice d-none" aria-label="Meal order invoice">
+        <section className={`day-meal-invoice${preview ? ' invoice-preview-visible' : ''}`} aria-label="Meal order invoice">
             <header className="invoice-header">
                 <div className="invoice-brand">
                     {business?.shop_logo

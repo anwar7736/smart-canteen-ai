@@ -5,8 +5,8 @@ export async function GET() {
   const manifest: MetadataRoute.Manifest = createPanelManifest({
     id: '/admin/admin-app',
     name: 'Smart CanteenAI Admin',
-    shortName: 'Smart CanteenAI',
-    startUrl: '/admin/',
+    shortName: 'Canteen Admin',
+    startUrl: '/admin/?pwa_app=canteen-admin',
     scope: '/admin/',
     manifestUrl: '/admin/manifest.webmanifest',
     description: 'Smart CanteenAI administration panel.',

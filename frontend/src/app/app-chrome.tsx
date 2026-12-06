@@ -25,9 +25,19 @@ type NavigatorWithInstalledRelatedApps = Navigator & {
   getInstalledRelatedApps?: () => Promise<InstalledRelatedApp[]>;
 };
 
+const PWA_LAUNCH_PANEL_KEY = 'canteen-pwa-launch-panel';
+
 function isInstalledDisplayMode(displayMode: MediaQueryList) {
   const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
   return displayMode.matches || navigatorWithStandalone.standalone === true;
+}
+
+function getPwaLaunchPanelId() {
+  const launchPanelId = new URLSearchParams(window.location.search).get('pwa_app');
+  if (launchPanelId && ['canteen-member', 'canteen-admin', 'platform-admin'].includes(launchPanelId)) {
+    window.sessionStorage.setItem(PWA_LAUNCH_PANEL_KEY, launchPanelId);
+  }
+  return window.sessionStorage.getItem(PWA_LAUNCH_PANEL_KEY);
 }
 
 async function hasInstalledRelatedApp(manifestId: string) {
@@ -130,12 +140,13 @@ export default function AppChrome() {
       return;
     }
 
-    const storageKey = `canteen-pwa-installed:${panelId}`;
+    const storageKey = `canteen-pwa-installed:v2:${panelId}`;
     setInstalledPanelId(panelId);
     const displayMode = window.matchMedia('(display-mode: standalone)');
+    const pwaLaunchPanelId = getPwaLaunchPanelId();
     let active = true;
     const updateInstalledState = async () => {
-      const runningAsInstalledApp = isInstalledDisplayMode(displayMode);
+      const runningAsInstalledApp = isInstalledDisplayMode(displayMode) && pwaLaunchPanelId === panelId;
       if (runningAsInstalledApp) {
         window.localStorage.setItem(storageKey, 'true');
       }
@@ -152,7 +163,7 @@ export default function AppChrome() {
     void updateInstalledState();
 
     const handleInstallPrompt = (event: Event) => {
-      if (isInstalledDisplayMode(displayMode)) {
+      if (isInstalledDisplayMode(displayMode) && pwaLaunchPanelId === panelId) {
         setInstalled(true);
         setInstallPrompt(null);
         return;
@@ -171,7 +182,7 @@ export default function AppChrome() {
     };
     const handleDisplayModeChange = () => {
       updateInstalledState();
-      if (isInstalledDisplayMode(displayMode)) setInstallPrompt(null);
+      if (isInstalledDisplayMode(displayMode) && pwaLaunchPanelId === panelId) setInstallPrompt(null);
     };
 
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
@@ -201,7 +212,7 @@ export default function AppChrome() {
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
     if (choice.outcome === 'accepted' && panelId) {
-      window.localStorage.setItem(`canteen-pwa-installed:${panelId}`, 'true');
+      window.localStorage.setItem(`canteen-pwa-installed:v2:${panelId}`, 'true');
       setInstalled(true);
     }
     setInstallPrompt(null);

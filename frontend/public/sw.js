@@ -1,4 +1,4 @@
-const CACHE_NAME = 'canteen-shell-v4';
+const CACHE_NAME = 'canteen-shell-v5';
 const APP_SHELL = [
   '/manifest.json',
   '/admin/manifest.webmanifest',

@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { Link } from 'react-router-dom';
 import API from '../api/API';
 import { useVoiceToText } from '../lib/use-voice-to-text';
+import { downloadExcelFile } from '../utils/excelExport.js';
 import TypingIndicator from './TypingIndicator';
 
 type OrderDraft = {
@@ -1240,12 +1241,33 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
                 <p className="m-0 whitespace-pre-wrap break-words">{message.content}</p>
                 {isTenantAdmin && message.memberList && (
                   <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[var(--text-primary)]">
-                    <p className="mb-2 text-xs font-semibold">
-                      {requestedMemberStatus
-                        ? `Select a member to set ${requestedMemberStatus}`
-                        : 'Members'}
-                      {message.memberList.total > 0 ? ` (${message.memberList.total})` : ''}
-                    </p>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="m-0 text-xs font-semibold">
+                        {requestedMemberStatus
+                          ? `Select a member to set ${requestedMemberStatus}`
+                          : 'Members'}
+                        {message.memberList.total > 0 ? ` (${message.memberList.total})` : ''}
+                      </p>
+                      {message.memberList.rows.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-outline-success btn-sm whitespace-nowrap px-2 py-1 text-[11px]"
+                          onClick={() => void downloadExcelFile({
+                            headers: ['Name / username', 'Token', 'Email / phone', 'Status'],
+                            rows: message.memberList!.rows.map((member) => [
+                              `${member.name}\n${member.username}`,
+                              member.token_no,
+                              `${member.email || ''}\n${member.phone || ''}`,
+                              member.status,
+                            ]),
+                            fileName: 'members.xlsx',
+                            sheetName: 'Members',
+                          })}
+                        >
+                          Download Excel
+                        </button>
+                      )}
+                    </div>
                     {message.memberList.error && (
                       <p role="alert" className="mb-2 text-xs text-rose-600">{message.memberList.error}</p>
                     )}
@@ -1372,9 +1394,29 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
                 {isTenantAdmin && message.deliveryManagement?.intent === 'list_delivery_partners'
                   && message.deliveryManagement && (
                   <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[var(--text-primary)]">
-                    <p className="mb-2 text-xs font-semibold">
-                      Delivery partners ({message.deliveryManagement.partners.length})
-                    </p>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="m-0 text-xs font-semibold">
+                        Delivery partners ({message.deliveryManagement.partners.length})
+                      </p>
+                      {message.deliveryManagement.partners.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-outline-success btn-sm whitespace-nowrap px-2 py-1 text-[11px]"
+                          onClick={() => void downloadExcelFile({
+                            headers: ['Name', 'Phone', 'Status'],
+                            rows: message.deliveryManagement!.partners.map((partner) => [
+                              partner.name,
+                              partner.phone,
+                              partner.status,
+                            ]),
+                            fileName: 'delivery-partners.xlsx',
+                            sheetName: 'Delivery partners',
+                          })}
+                        >
+                          Download Excel
+                        </button>
+                      )}
+                    </div>
                     {!message.deliveryManagement.loading && !message.deliveryManagement.error && (
                       <p className="mb-2 text-xs">
                         Default delivery charge: BDT {message.deliveryManagement.default_charge.toLocaleString()}
@@ -1972,29 +2014,48 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
                           ))}
                         </dl>
                         {message.reportResult.rows.length > 0 && (
-                          <div className="mt-3 max-h-48 overflow-auto rounded-lg border border-[var(--border)]">
-                            <table className="w-full text-left text-[11px]">
-                              <thead className="sticky top-0 bg-[var(--surface-muted)]">
-                                <tr>
-                                  {Object.keys(message.reportResult.rows[0]).map((key) => (
-                                    <th key={key} className="px-2 py-1 font-semibold capitalize">
-                                      {key.replace(/_/g, ' ')}
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {message.reportResult.rows.map((row, rowIndex) => (
-                                  <tr key={rowIndex} className="border-t border-[var(--border)]">
-                                    {Object.values(row).map((value, valueIndex) => (
-                                      <td key={valueIndex} className="px-2 py-1">
-                                        {typeof value === 'number' ? value.toLocaleString() : value}
-                                      </td>
+                          <div className="mt-3">
+                            <div className="mb-2 flex justify-end">
+                              <button
+                                type="button"
+                                className="btn btn-outline-success btn-sm whitespace-nowrap px-2 py-1 text-[11px]"
+                                onClick={() => {
+                                  const keys = Object.keys(message.reportResult!.rows[0]);
+                                  void downloadExcelFile({
+                                    headers: keys.map((key) => key.replace(/_/g, ' ')),
+                                    rows: message.reportResult!.rows.map((row) => Object.values(row)),
+                                    fileName: 'assistant-report.xlsx',
+                                    sheetName: 'Report',
+                                  });
+                                }}
+                              >
+                                Download Excel
+                              </button>
+                            </div>
+                            <div className="max-h-48 overflow-auto rounded-lg border border-[var(--border)]">
+                              <table className="w-full text-left text-[11px]">
+                                <thead className="sticky top-0 bg-[var(--surface-muted)]">
+                                  <tr>
+                                    {Object.keys(message.reportResult.rows[0]).map((key) => (
+                                      <th key={key} className="px-2 py-1 font-semibold capitalize">
+                                        {key.replace(/_/g, ' ')}
+                                      </th>
                                     ))}
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody>
+                                  {message.reportResult.rows.map((row, rowIndex) => (
+                                    <tr key={rowIndex} className="border-t border-[var(--border)]">
+                                      {Object.values(row).map((value, valueIndex) => (
+                                        <td key={valueIndex} className="px-2 py-1">
+                                          {typeof value === 'number' ? value.toLocaleString() : value}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
                         )}
                         {message.reportResult.rows_truncated && (

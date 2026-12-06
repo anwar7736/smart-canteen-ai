@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="555" viewBox="0 0 1200 650" role="img" aria-labelledby="title description">
+  <title id="title">Smart CanteenAI system architecture</title>
+  <desc id="description">Browser requests pass through the Next.js frontend and same-origin API proxy to the Laravel API and relational database. The API also integrates with payment, messaging, and assistant services.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#46617a"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#087f76"/>
+    </marker>
+    <style>
+      .title { font: 700 28px Arial, sans-serif; fill: #14283f; }
+      .label { font: 700 18px Arial, sans-serif; fill: #14283f; }
+      .sub { font: 14px Arial, sans-serif; fill: #526579; }
+      .edge { font: 13px Arial, sans-serif; fill: #526579; }
+      .box { fill: #f3f8fb; stroke: #8ca4b8; stroke-width: 2; rx: 14; }
+      .backend { fill: #e6f6f2; stroke: #087f76; }
+      .service { fill: #fff7e8; stroke: #c7882e; }
+      .line { fill: none; stroke: #46617a; stroke-width: 2.5; marker-end: url(#arrow); }
+      .integration { fill: none; stroke: #087f76; stroke-width: 2.5; marker-end: url(#arrow-teal); }
+      .dashed { stroke-dasharray: 8 7; }
+    </style>
+  </defs>
+  <rect width="1200" height="650" fill="#ffffff"/>
+  <text class="title" x="48" y="54">Smart CanteenAI System Architecture</text>
+  <text class="sub" x="48" y="82">Role-specific web interface, tenant-aware API, persistent records, and optional external integrations</text>
+  <rect class="box" x="38" y="190" width="170" height="112"/>
+  <text class="label" x="123" y="232" text-anchor="middle">Browser</text>
+  <text class="sub" x="123" y="258" text-anchor="middle">Platform admin</text>
+  <text class="sub" x="123" y="280" text-anchor="middle">Tenant admin / member</text>
+  <rect class="box" x="252" y="190" width="200" height="112"/>
+  <text class="label" x="352" y="232" text-anchor="middle">Next.js frontend</text>
+  <text class="sub" x="352" y="260" text-anchor="middle">React role-based UI</text>
+  <text class="sub" x="352" y="282" text-anchor="middle">Routes and interaction</text>
+  <rect class="box" x="496" y="190" width="184" height="112"/>
+  <text class="label" x="588" y="232" text-anchor="middle">API proxy</text>
+  <text class="sub" x="588" y="260" text-anchor="middle">Same-origin requests</text>
+  <text class="sub" x="588" y="282" text-anchor="middle">Session and tenant context</text>
+  <rect class="box backend" x="724" y="190" width="200" height="112"/>
+  <text class="label" x="824" y="232" text-anchor="middle">Laravel API</text>
+  <text class="sub" x="824" y="260" text-anchor="middle">Auth, roles, validation</text>
+  <text class="sub" x="824" y="282" text-anchor="middle">Tenant-scoped operations</text>
+  <rect class="box backend" x="974" y="190" width="190" height="112"/>
+  <text class="label" x="1069" y="232" text-anchor="middle">Relational DB</text>
+  <text class="sub" x="1069" y="260" text-anchor="middle">Tenant and operational</text>
+  <text class="sub" x="1069" y="282" text-anchor="middle">records</text>
+  <path class="line" d="M208 246 H246"/>
+  <path class="line" d="M452 246 H490"/>
+  <path class="line" d="M680 246 H718"/>
+  <path class="line" d="M924 246 H968"/>
+  <rect class="box service" x="306" y="454" width="190" height="104"/>
+  <text class="label" x="401" y="493" text-anchor="middle">SSLCommerz</text>
+  <text class="sub" x="401" y="522" text-anchor="middle">Payment gateway</text>
+  <rect class="box service" x="548" y="454" width="190" height="104"/>
+  <text class="label" x="643" y="493" text-anchor="middle">Messaging services</text>
+  <text class="sub" x="643" y="522" text-anchor="middle">Email, push, realtime</text>
+  <rect class="box service" x="790" y="454" width="170" height="104"/>
+  <text class="label" x="875" y="493" text-anchor="middle">n8n workflow</text>
+  <text class="sub" x="875" y="522" text-anchor="middle">Assistant orchestration</text>
+  <rect class="box service" x="1008" y="454" width="156" height="104"/>
+  <text class="label" x="1086" y="493" text-anchor="middle">Gemini</text>
+  <text class="sub" x="1086" y="522" text-anchor="middle">Language model</text>
+  <path class="integration dashed" d="M782 302 C730 354 485 372 401 448"/>
+  <path class="integration dashed" d="M810 302 C780 354 690 389 643 448"/>
+  <path class="integration dashed" d="M850 302 C858 354 874 390 875 448"/>
+  <path class="integration dashed" d="M960 506 H1002"/>
+  <path class="integration dashed" d="M1008 530 C982 596 910 596 895 564"/>
+  <text class="edge" x="455" y="397">payment requests / callbacks</text>
+  <text class="edge" x="655" y="376">notifications and live updates</text>
+  <text class="edge" x="900" y="408">validated assistant requests</text>
+  <text class="edge" x="974" y="596" text-anchor="middle">model response to workflow</text>
+</svg>

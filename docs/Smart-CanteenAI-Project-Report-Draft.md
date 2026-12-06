@@ -51,6 +51,24 @@ The implementation uses a Laravel API backend and a Next.js web frontend. The ba
 - References
 - Appendices: selected screenshots, test cases, data dictionary, and user guide
 
+### Provisional List of Figures
+
+Page numbers will be added after final document layout.
+
+- Figure 4.1. High-level Smart CanteenAI component architecture.
+- Figure 4.2. Tenant-scoped request lifecycle.
+- Figure 4.3. Representative role-based use cases.
+- Figure 4.4. Conceptual entity relationship overview.
+- Figure 5.1. Public landing page.
+- Figure 5.2. Member login.
+- Figure 5.3. Platform administrator login.
+- Figure 5.4. Platform password recovery.
+- Figure 5.5. Tenant workspace registration.
+- Figure 5.6. Member dashboard with illustrative sample values.
+- Figure 5.7. Member meal orders with an illustrative sample order.
+- Figure 5.8. Member meal schedule with illustrative values.
+- Figure 5.9. Business-style order invoice preview using fictional details.
+
 ---
 
 # Chapter 1: Introduction
@@ -331,29 +349,7 @@ This chapter defines the system's main roles, functional capabilities, quality g
 
 Smart CanteenAI uses a browser-based frontend and a separate Laravel API backend. The frontend handles navigation, forms, dashboards, and interaction state. The API handles authentication, tenant resolution, business validation, authorization, persistence, and integration calls.
 
-```mermaid
-flowchart LR
-    Visitor[Visitor / Browser]
-    Frontend[Next.js and React frontend]
-    Proxy[Same-origin API proxy]
-    API[Laravel API]
-    DB[(Relational database)]
-    Payment[SSLCommerz payment service]
-    Messaging[Email, push, and realtime services]
-    Workflow[n8n assistant workflow]
-    Model[Gemini model]
-
-    Visitor --> Frontend
-    Frontend --> Proxy
-    Proxy --> API
-    API --> DB
-    API <--> Payment
-    API --> Messaging
-    API --> Workflow
-    Workflow --> Model
-    Model --> Workflow
-    Workflow --> API
-```
+![High-level Smart CanteenAI component architecture](./figures/system-architecture.svg)
 
 **Figure 4.1.** High-level component architecture. The exact deployed services and versions will be confirmed for the final report.
 
@@ -365,26 +361,9 @@ Tenant-owned models use a shared `BelongsToTenant` concern. The concern applies 
 
 This design combines request-level context, model-level scoping, and route-level authorization. It is intended to make tenant ownership the default behavior for ordinary tenant operations rather than relying on every controller to remember a separate tenant filter.
 
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant F as Next.js frontend/proxy
-    participant R as Laravel ResolveTenant
-    participant A as Authentication and role middleware
-    participant M as Tenant-scoped model
-    participant D as Database
-    B->>F: Request with signed-in session
-    F->>R: API request + X-Tenant-Slug
-    R->>D: Resolve active tenant by slug
-    R->>A: Attach tenant context
-    A->>A: Verify identity, role, active status, and membership
-    A->>M: Run authorized operation
-    M->>D: Query constrained by tenant context
-    D-->>M: Tenant-scoped records
-    M-->>B: Authorized response via frontend
-```
+![Tenant-scoped request lifecycle](./figures/tenant-request-flow.svg)
 
-**Figure 4.2.** Tenant-scoped request sequence. Detailed request and response examples will be added to the appendix if required by the department.
+**Figure 4.2.** Tenant-scoped request lifecycle for a protected tenant API operation. Public and platform routes use their own context rules.
 
 ## 4.3 Role and Access Design
 
@@ -398,6 +377,10 @@ The system distinguishes a platform context from a tenant context. Platform admi
 | Tenant member | Member | Member-owned records and tenant resources exposed to members |
 
 Subscription middleware is applied to selected tenant operations. The middleware checks the current tenant's latest subscription record and permitted status before allowing those protected requests. Platform operations and public flows follow separate route groups.
+
+![Use-case overview by application role](./figures/use-case-overview.svg)
+
+**Figure 4.3.** Representative use cases associated with the visitor, platform administrator, tenant administrator, and member roles. The diagram summarizes the documented scope and is not an exhaustive route inventory.
 
 ## 4.4 Data Model Overview
 
@@ -422,6 +405,10 @@ The Laravel migrations define a relational schema. The following table summarize
 | SupportConversation / SupportMessage | Stores support and chat conversations and messages | Associated with the tenant or platform conversation context |
 | PlatformIntegrationSetting | Stores platform-managed integration configuration | Platform-scoped |
 | AssistantActionAudit | Records metadata for confirmed assistant-assisted actions | Tenant-scoped where applicable |
+
+![Conceptual entity relationship diagram](./figures/conceptual-erd.svg)
+
+**Figure 4.4.** Conceptual entity relationships for tenant, subscription, and canteen operations. Associations are shown at a high level; this is not a physical foreign-key diagram.
 
 The tenant conversion migration creates a `tenants` table, adds tenant identifiers to legacy operational tables, backfills existing records into an initial tenant, and revises selected uniqueness constraints to include tenant identity. This allows values such as usernames or meal days to be unique within the appropriate tenant rather than requiring uniqueness across every canteen.
 
@@ -498,7 +485,7 @@ Tenant-sensitive controllers use the active tenant context and tenant-aware mode
 
 The Next.js frontend organizes pages into platform and tenant route families. Platform administration is rooted at `/platform`. Tenant workspaces use `/t/{tenant-slug}` and present administrator or member experiences according to the authenticated session. Login, signup, and recovery pages are available through public routes. A Next.js proxy checks the expected role and tenant association before allowing access to protected route families.
 
-The frontend includes reusable authentication components and separate platform components. Older page modules remain in the repository for the tenant workspace's existing interface. The report's final screenshots will distinguish the current public landing/authentication screens from authenticated dashboards, which require an authorized demo session or sanitized test environment.
+The frontend includes reusable authentication components and separate platform components. Older page modules remain in the repository for the tenant workspace's existing interface. Public-page figures show unauthenticated screens; member-workspace screenshots are marked as fixture-backed demo previews and should not be read as real tenant records.
 
 ### Public Landing Page
 
@@ -529,6 +516,32 @@ The frontend includes reusable authentication components and separate platform c
 ![Smart CanteenAI tenant signup page](./screenshots/tenant-signup.png)
 
 **Figure 5.5.** Tenant registration form. The form collects initial canteen and administrator details before the email-verification step.
+
+The following authenticated workspace captures use the development-only member demo and fictional, browser-intercepted sample responses. The fixtures were not written to a database and do not represent real members, orders, payments, or canteen records. The demo-preview banner remains visible in each capture; the screens document interface structure rather than live backend behavior.
+
+### Member Dashboard
+
+![Member dashboard with illustrative sample values](./screenshots/member-dashboard-sample-preview.png)
+
+**Figure 5.6.** Member dashboard populated with non-persisted illustrative values for meals, balances, recent orders, payments, and a monthly statement.
+
+### Member Meal Orders
+
+![Member meal orders with an illustrative sample order](./screenshots/member-meal-orders-sample-preview.png)
+
+**Figure 5.7.** Member meal-order page with a fictional order row. No order was submitted or saved during capture.
+
+### Member Meal Schedule
+
+![Member weekly meal schedule with illustrative menu values](./screenshots/member-meal-schedule-sample-preview.png)
+
+**Figure 5.8.** Member meal-schedule page with illustrative weekly menu and rate values supplied only for the screenshot.
+
+### Business-Style Order Invoice
+
+![Business-style meal order invoice preview](./order-invoice-preview.png)
+
+**Figure 5.9.** Generated order invoice preview using fictional sample details. It illustrates the member-facing print layout and is not evidence of a completed payment.
 
 ## 5.4 Multi-Tenant Data Handling
 
@@ -586,7 +599,7 @@ Payment and subscription status changes are verified by the backend. The browser
 
 ## 5.11 Implementation Evidence and Limitations
 
-The screenshots in this chapter document public pages that can be inspected without access to a user account. Authenticated dashboard screens, member records, and transaction pages are not included in this initial draft because the local database currently exposes no active public tenant and no authorized demo session was used. These screenshots must be added from a sanitized test tenant or an explicitly provided authenticated session; private credentials must not be included in the report.
+The public screenshots document pages that can be inspected without a user account. The member workspace screenshots use fictional values intercepted in the browser because the local API service is unavailable; they are not database-backed evidence and do not demonstrate successful persistence. No real credentials, payment details, or member records are shown. Final authenticated evidence should be recaptured from a sanitized test tenant once the API is available.
 
 # Chapter 6: Testing and Evaluation
 
@@ -594,7 +607,7 @@ The screenshots in this chapter document public pages that can be inspected with
 
 The backend test suite contains Laravel unit and feature tests. Feature tests exercise HTTP routes, authorization boundaries, data ownership, workflow validation, and integration behavior using the test environment declared in `phpunit.xml`. The test database is SQLite in memory. This isolates automated test records from the local development database.
 
-The frontend TypeScript check verifies that the frontend source passes the configured compiler checks. A local browser smoke check was also performed for the public landing page and the platform/member login screens; the corresponding screenshots are included in Chapter 5.
+The frontend TypeScript check verifies that the frontend source passes the configured compiler checks. A local browser review covered the public landing and login screens and the member workspace presentation. Workspace screenshots use non-persisted browser fixtures because the local API service was unavailable; they are not end-to-end backend test results.
 
 ## 6.2 Automated Test Results
 
@@ -602,7 +615,7 @@ The frontend TypeScript check verifies that the frontend source passes the confi
 |---|---|---|
 | Backend automated suite | `php artisan test`; SQLite in-memory test database | **137 tests passed; 1,180 assertions; 39.87 seconds** |
 | Frontend type check | `npm run typecheck` | **Passed** |
-| Public-page browser smoke check | Local Next.js development server | Landing page and member/platform login routes rendered; screenshots saved |
+| Local browser interface review | Local Next.js development server | Public pages and member workspace screens rendered; workspace screenshots used non-persisted illustrative fixtures |
 
 The backend test run included cases for authentication, tenant registration, role access, tenant boundaries, meal-order dates, payments, subscription checkout, plan administration, notifications, support chat, delivery, and AI-assisted workflows. Test results establish the behavior covered by those automated cases; they do not prove the absence of all defects or substitute for production monitoring.
 
@@ -622,7 +635,7 @@ The backend test run included cases for authentication, tenant registration, rol
 
 ## 6.4 Evaluation Limits
 
-The recorded test run did not measure production throughput, response latency under load, browser accessibility scores, or long-term availability. The browser smoke check covered public pages, not complete authenticated workflows in every role. Payment-gateway tests use controlled test behavior and do not establish that production gateway credentials or account settings are active. Optional AI, push, and realtime integrations require valid deployment configuration for end-to-end testing.
+The recorded test run did not measure production throughput, response latency under load, browser accessibility scores, or long-term availability. The browser review did not exercise complete authenticated workflows against a live backend; member screenshots use illustrative browser fixtures only. Payment-gateway tests use controlled test behavior and do not establish that production gateway credentials or account settings are active. Optional AI, push, and realtime integrations require valid deployment configuration for end-to-end testing.
 
 Before final submission, the evaluation should be extended with screenshots from each role, a documented test matrix for the main workflows, target-device/browser checks, and any performance or usability measures required by the department. If these measures are not performed, the report will state that limitation explicitly.
 
