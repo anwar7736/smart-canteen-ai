@@ -138,6 +138,10 @@ Route::middleware('throttle:password-reset')->group(function () {
     Route::post('/GetOTPExpiration', [PasswordController::class, 'GetOTPExpiration']);
     Route::post('/OTPVerification', [PasswordController::class, 'OTPVerification']);
     Route::post('/ResetPassword', [PasswordController::class, 'ResetPassword']);
+    Route::post('/platform/password-reset/send-otp', [PasswordController::class, 'PlatformEmailVerification']);
+    Route::post('/platform/password-reset/otp-expiration', [PasswordController::class, 'PlatformGetOTPExpiration']);
+    Route::post('/platform/password-reset/verify-otp', [PasswordController::class, 'PlatformOTPVerification']);
+    Route::post('/platform/password-reset/reset', [PasswordController::class, 'PlatformResetPassword']);
 });
 
 Route::get('/GetPublicProfileInfo', [AdminProfileController::class, 'GetPublicProfileInfo']);

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { signIn } from 'next-auth/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import PasswordField from '../PasswordField';
 
@@ -105,6 +106,9 @@ export default function PlatformLoginForm() {
             {pending ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <Link className="auth-forgot" href="/platform/forgot-password">
+          Forgot password?
+        </Link>
       </section>
     </main>
   );

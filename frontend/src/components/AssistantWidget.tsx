@@ -3,7 +3,7 @@
 import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faComments, faMicrophone, faPaperPlane, faStop, faUtensils, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faChevronDown, faComments, faMicrophone, faPaperPlane, faStop, faUtensils, faXmark } from '@fortawesome/free-solid-svg-icons';
 import Image from 'next/image';
 import { Link } from 'react-router-dom';
 import API from '../api/API';
@@ -337,6 +337,8 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
   const isPlatformAdmin = panel === 'platform-admin';
   const canReport = !isPlatformAdmin;
   const [open, setOpen] = useState(false);
+  const [showScrollToLatest, setShowScrollToLatest] = useState(false);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     createMessage(
       'assistant',
@@ -386,6 +388,21 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
   const [tenantStatusSearch, setTenantStatusSearch] = useState('');
   const [tenantStatusOptions, setTenantStatusOptions] = useState<TenantStatusTarget[]>([]);
   const [selectedTenantStatusTarget, setSelectedTenantStatusTarget] = useState<TenantStatusTarget | null>(null);
+
+  function updateScrollToLatestVisibility() {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    setShowScrollToLatest(container.scrollHeight - container.scrollTop - container.clientHeight > 80);
+  }
+
+  function scrollToLatestMessage() {
+    messagesContainerRef.current?.scrollTo({top: messagesContainerRef.current.scrollHeight, behavior: 'smooth'});
+  }
+
+  useEffect(() => {
+    updateScrollToLatestVisibility();
+  }, [messages, busy]);
+
   const [tenantStatusPage, setTenantStatusPage] = useState(1);
   const [tenantStatusLastPage, setTenantStatusLastPage] = useState(1);
   const [tenantStatusTotal, setTenantStatusTotal] = useState(0);
@@ -1185,7 +1202,13 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
             </div>
           )}
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
+          <div className="assistant-widget-messages">
+            <div
+              ref={messagesContainerRef}
+              onScroll={updateScrollToLatestVisibility}
+              className="assistant-widget-message-list space-y-3"
+              aria-live="polite"
+            >
             {messages.map((message) => {
               const requestedMemberStatus = message.memberList?.requestedStatus;
               const isMealSettingsPreview = !!message.actionPreview
@@ -1999,6 +2022,18 @@ export default function AssistantWidget({panel = 'member'}: {panel?: AssistantPa
               <div className="m-0 mr-auto rounded-2xl bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--text-secondary)]">
                 <TypingIndicator label="Assistant is typing" />
               </div>
+            )}
+            </div>
+            {showScrollToLatest && (
+              <button
+                type="button"
+                onClick={scrollToLatestMessage}
+                className="assistant-widget-scroll-bottom"
+                aria-label="Scroll to latest message"
+                title="Scroll to latest message"
+              >
+                <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
+              </button>
             )}
           </div>
 

@@ -360,6 +360,22 @@ html.dark .auth-error {
   color: #fecaca;
 }
 
+.auth-success {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 13px;
+}
+
+html.dark .auth-success {
+  border-color: #065f46;
+  background: #022c22;
+  color: #a7f3d0;
+}
+
 .login-page-card .forget-pass {
   margin: 12px 0 0;
   color: var(--accent-strong);
@@ -1394,7 +1410,7 @@ a:focus-visible {
 .assistant-widget-panel {
   display: flex;
   width: min(390px, calc(100vw - 32px));
-  height: min(480px, calc(100vh - 32px));
+  height: min(620px, calc(100vh - 32px));
   flex-direction: column;
 }
 
@@ -1527,13 +1543,43 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+.assistant-widget-messages {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.assistant-widget-message-list {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.assistant-widget-scroll-bottom {
+  position: absolute;
+  z-index: 2;
+  bottom: 12px;
+  left: 50%;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(15 23 42 / 24%);
+}
+
 .assistant-widget--open .assistant-widget-panel {
-  height: min(480px, 100%);
+  height: min(620px, 100%);
 }
 
 @supports (height: 100dvh) {
   .assistant-widget-panel {
-    height: min(480px, calc(100dvh - 32px));
+    height: min(620px, calc(100dvh - 32px));
   }
 }
 
@@ -1835,14 +1881,6 @@ html.dark textarea::placeholder {
   .assistant-widget--open {
     right: 12px;
     bottom: 76px;
-  }
-
-  .assistant-widget-panel {
-    width: min(360px, calc(100vw - 40px));
-  }
-
-  .assistant-widget--open .assistant-widget-panel {
-    height: min(400px, 100%);
   }
 
   .user-topbar,

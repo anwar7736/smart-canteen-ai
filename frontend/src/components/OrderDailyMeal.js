@@ -446,7 +446,7 @@ class UserList extends React.Component{
                                            </p>
                                             <center><button onClick={this.handleOpen} className="btn btn-info">Order Meal</button></center>
                                             <p className="text-center text-muted small mt-2">
-                                                Lunch and dinner changes close at their configured times on the day before the meal date.
+                                                Edit or cancel orders until the day before the meal date. New orders remain available.
                                             </p>
                                             <hr className="bg-secondary"/>
                                             <div className="report-date-filters">
@@ -501,7 +501,7 @@ class UserList extends React.Component{
                                     })}
                                 />
                                 {this.state.errors.lunch && <p id="member-order-lunch-error" className="field-error" role="alert">{this.state.errors.lunch}</p>}
-                                {editID && !this.state.lunchEditable && <p className="text-muted small">Lunch editing deadline has passed.</p>}
+                                {editID && !this.state.lunchEditable && <p className="text-muted small">Lunch orders cannot be edited on or after the meal date.</p>}
                             </div>
                             <div className="meal-quantity-field">
                                 <label className="form-label" htmlFor="member-order-dinner">Dinner</label>
@@ -518,7 +518,7 @@ class UserList extends React.Component{
                                     })}
                                 />
                                 {this.state.errors.dinner && <p id="member-order-dinner-error" className="field-error" role="alert">{this.state.errors.dinner}</p>}
-                                {editID && !this.state.dinnerEditable && <p className="text-muted small">Dinner editing deadline has passed.</p>}
+                                {editID && !this.state.dinnerEditable && <p className="text-muted small">Dinner orders cannot be edited on or after the meal date.</p>}
                             </div>
                         </div>
                         {this.state.errors.meal && <p className="field-error" role="alert">{this.state.errors.meal}</p>}
@@ -537,7 +537,7 @@ class UserList extends React.Component{
                         )}
                         <label className="form-label"><b>Add Notes (If Any)</b></label><br/>
                         <textarea className={`form-control form-control-sm ${this.state.errors.notes ? 'is-invalid' : ''}`} aria-invalid={Boolean(this.state.errors.notes)} onChange={(e)=> {this.setState({notes:e.target.value, errors: {...this.state.errors, notes: ''}, formError: ''})}} value={notes} placeholder="Enter your notes.." disabled={Boolean(editID) && !this.state.detailsEditable}/>
-                        {editID && !this.state.detailsEditable && <p className="text-muted small">Delivery details and notes are locked after the first meal cutoff.</p>}
+                        {editID && !this.state.detailsEditable && <p className="text-muted small">Delivery details and notes are locked on or after the meal date.</p>}
                         {this.state.errors.notes && <p className="field-error" role="alert">{this.state.errors.notes}</p>}
                         {this.state.formError && <p className="field-error" role="alert">{this.state.formError}</p>}
                     </Modal.Body>

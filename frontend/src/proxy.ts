@@ -35,6 +35,7 @@ export async function proxy(request: NextRequest) {
   );
   const isPublicPlatformPath = isPlatformRoute && (
     pathname === '/platform/login' ||
+    pathname === '/platform/forgot-password' ||
     pathname === '/platform/manifest.webmanifest'
   );
 

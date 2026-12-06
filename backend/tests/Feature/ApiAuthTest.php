@@ -892,19 +892,40 @@ class ApiAuthTest extends TestCase
             ->assertJsonValidationErrors('meal_given_date');
     }
 
-    public function test_member_edits_and_cancellation_respect_each_meal_cutoff(): void
+    public function test_member_can_edit_and_cancel_until_the_day_before_the_meal(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2030-07-14 13:00:00', 'Asia/Dhaka'));
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2030-07-14 23:00:00', 'Asia/Dhaka'));
         [$user, $token, $orderId, $mealDate] = $this->createMemberOrderFixture('meal-cutoff', 1, 1);
         $ordersUrl = "/api/GetTodayOrderInfo/{$user->id}/{$user->token_no}?from_date={$mealDate}&to_date={$mealDate}";
 
         $this->withToken($token)
             ->getJson($ordersUrl)
             ->assertOk()
-            ->assertJsonPath('0.lunch_editable', false)
+            ->assertJsonPath('0.lunch_editable', true)
             ->assertJsonPath('0.dinner_editable', true)
-            ->assertJsonPath('0.details_editable', false)
+            ->assertJsonPath('0.details_editable', true)
             ->assertJsonPath('0.order_editable', true)
+            ->assertJsonPath('0.cancel_editable', true);
+
+        $this->withToken($token)
+            ->postJson('/api/ChangeOrderedMeal', [
+                'order_id' => $orderId,
+                'token_no' => (string) $user->token_no,
+                'lunch' => 2,
+                'dinner' => 2,
+                'parcel' => 0,
+            ])
+            ->assertOk();
+        $this->assertDatabaseHas('order_meals', ['id' => $orderId, 'lunch' => 2, 'dinner' => 2]);
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse($mealDate.' 00:00:00', 'Asia/Dhaka'));
+        $this->withToken($token)
+            ->getJson($ordersUrl)
+            ->assertOk()
+            ->assertJsonPath('0.lunch_editable', false)
+            ->assertJsonPath('0.dinner_editable', false)
+            ->assertJsonPath('0.details_editable', false)
+            ->assertJsonPath('0.order_editable', false)
             ->assertJsonPath('0.cancel_editable', false);
 
         $this->withToken($token)
@@ -915,19 +936,8 @@ class ApiAuthTest extends TestCase
                 'dinner' => 2,
                 'parcel' => 0,
             ])
-            ->assertOk();
-        $this->assertDatabaseHas('order_meals', ['id' => $orderId, 'lunch' => 1, 'dinner' => 2]);
-
-        $this->withToken($token)
-            ->postJson('/api/ChangeOrderedMeal', [
-                'order_id' => $orderId,
-                'token_no' => (string) $user->token_no,
-                'lunch' => 2,
-                'dinner' => 2,
-                'parcel' => 0,
-            ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('lunch');
+            ->assertJsonValidationErrors('order_id');
 
         $this->withToken($token)
             ->getJson("/api/DeleteTodayOrderedMeal/{$orderId}")
@@ -959,19 +969,15 @@ class ApiAuthTest extends TestCase
         $this->travelTo(\Illuminate\Support\Carbon::parse('2030-07-14 19:00:00', 'Asia/Dhaka'));
         $this->withToken($token)
             ->getJson("/api/RestoreTodayOrderedMeal/{$orderId}")
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('order_id');
-        $this->assertSoftDeleted('order_meals', ['id' => $orderId]);
-
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2030-07-14 13:00:00', 'Asia/Dhaka'));
-        $this->withToken($token)
-            ->getJson("/api/RestoreTodayOrderedMeal/{$orderId}")
             ->assertOk();
         $this->assertNotSoftDeleted('order_meals', ['id' => $orderId]);
 
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2030-07-14 23:59:00', 'Asia/Dhaka'));
         $this->withToken($token)
             ->getJson("/api/DeleteTodayOrderedMeal/{$orderId}")
             ->assertOk();
+        $this->assertSoftDeleted('order_meals', ['id' => $orderId]);
+
         $this->withToken($token)
             ->postJson('/api/OrderDailyMeal', [
                 'token_no' => (string) $user->token_no,
@@ -981,9 +987,23 @@ class ApiAuthTest extends TestCase
                 'meal_given_date' => $mealDate,
             ])
             ->assertOk();
+        $newOrderId = DB::table('order_meals')
+            ->where('user_id', $user->id)
+            ->whereNull('deleted_at')
+            ->value('id');
         $this->withToken($token)
             ->getJson("/api/RestoreTodayOrderedMeal/{$orderId}")
             ->assertConflict();
+        $this->withToken($token)
+            ->getJson("/api/DeleteTodayOrderedMeal/{$newOrderId}")
+            ->assertOk();
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse($mealDate.' 00:00:00', 'Asia/Dhaka'));
+        $this->withToken($token)
+            ->getJson("/api/RestoreTodayOrderedMeal/{$orderId}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('order_id');
+        $this->assertSoftDeleted('order_meals', ['id' => $orderId]);
     }
 
     public function test_admin_delivery_management_is_tenant_scoped_and_keeps_inactive_partners(): void
@@ -1713,6 +1733,117 @@ class ApiAuthTest extends TestCase
         $this->assertTrue(Hash::check('new-secure-password', $user->fresh()->password));
         $this->assertSame(0, $user->tokens()->count());
         $this->assertDatabaseMissing('email_otp_verification', ['id' => $otp->id]);
+    }
+
+    public function test_platform_password_recovery_is_scoped_and_replaces_environment_login_password(): void
+    {
+        Mail::fake();
+        app(TenantContext::class)->setPlatformContext();
+        config([
+            'platform.admin_email' => 'platform-recovery@example.test',
+            'platform.admin_password' => 'environment-password',
+        ]);
+        $admin = User::create([
+            'tenant_id' => null,
+            'name' => 'Platform Admin',
+            'username' => 'platform-recovery@example.test',
+            'email' => 'platform-recovery@example.test',
+            'phone' => 'platform-recovery',
+            'token_no' => 999998,
+            'role' => 'platform_admin',
+            'status' => 'active',
+            'password' => Hash::make('legacy-database-password'),
+        ]);
+        $admin->createToken('existing-platform-session');
+
+        $this->postJson('/api/platform/password-reset/send-otp', [
+            'email' => $admin->email,
+        ])->assertOk();
+        Mail::assertSent(VerificationMail::class, fn (VerificationMail $mail) => $mail->hasTo($admin->email));
+
+        $otp = OTPModel::where('email', $admin->email)->firstOrFail();
+        $otp->forceFill(['otp' => Hash::make('123456')])->save();
+        $resetToken = $this->postJson('/api/platform/password-reset/verify-otp', [
+            'email' => $admin->email,
+            'otp' => '123456',
+        ])->assertOk()->json('reset_token');
+
+        $this->postJson('/api/platform/password-reset/reset', [
+            'email' => $admin->email,
+            'password' => 'new-platform-password',
+            'reset_token' => $resetToken,
+        ])->assertOk();
+
+        $this->assertTrue(Hash::check('new-platform-password', $admin->fresh()->password));
+        $this->assertNotNull($admin->fresh()->platform_password_reset_at);
+        $this->assertSame(0, $admin->tokens()->count());
+        $this->postJson('/api/platform/login', [
+            'username' => $admin->email,
+            'password' => 'new-platform-password',
+        ])->assertOk()->assertJsonPath('role', 'platform_admin');
+        $this->postJson('/api/platform/login', [
+            'username' => $admin->email,
+            'password' => 'environment-password',
+        ])->assertUnauthorized();
+    }
+
+    public function test_platform_password_recovery_rejects_other_account_emails(): void
+    {
+        app(TenantContext::class)->setPlatformContext();
+        config([
+            'platform.admin_email' => 'platform-recovery@example.test',
+            'platform.admin_password' => 'environment-password',
+        ]);
+        OTPModel::create([
+            'email' => 'tenant-member@example.test',
+            'otp' => Hash::make('123456'),
+            'date' => now()->toDateString(),
+            'time' => now()->format('H:i:s'),
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        $this->postJson('/api/platform/password-reset/verify-otp', [
+            'email' => 'tenant-member@example.test',
+            'otp' => '123456',
+        ])->assertUnprocessable();
+    }
+
+    public function test_platform_password_recovery_can_provision_the_configured_account(): void
+    {
+        Mail::fake();
+        app(TenantContext::class)->setPlatformContext();
+        config([
+            'platform.admin_email' => 'platform-first-login@example.test',
+            'platform.admin_password' => 'environment-password',
+        ]);
+
+        $this->postJson('/api/platform/password-reset/send-otp', [
+            'email' => 'Platform-First-Login@example.test',
+        ])->assertOk();
+        Mail::assertSent(VerificationMail::class, fn (VerificationMail $mail) => $mail->hasTo('platform-first-login@example.test'));
+
+        $otp = OTPModel::where('email', 'platform-first-login@example.test')->firstOrFail();
+        $otp->forceFill(['otp' => Hash::make('123456')])->save();
+        $resetToken = $this->postJson('/api/platform/password-reset/verify-otp', [
+            'email' => 'Platform-First-Login@example.test',
+            'otp' => '123456',
+        ])->assertOk()->json('reset_token');
+
+        $this->postJson('/api/platform/password-reset/reset', [
+            'email' => 'Platform-First-Login@example.test',
+            'password' => 'new-platform-password',
+            'reset_token' => $resetToken,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('users', [
+            'tenant_id' => null,
+            'email' => 'platform-first-login@example.test',
+            'role' => 'platform_admin',
+        ]);
+        $this->postJson('/api/platform/login', [
+            'username' => 'platform-first-login@example.test',
+            'password' => 'new-platform-password',
+        ])->assertOk()->assertJsonPath('role', 'platform_admin');
     }
 
     public function test_member_details_never_return_a_password_hash(): void

@@ -29,6 +29,10 @@ const publicPostRoutes = new Set([
   'member/register',
   'login/tenant-options',
   'platform/login',
+  'platform/password-reset/send-otp',
+  'platform/password-reset/otp-expiration',
+  'platform/password-reset/verify-otp',
+  'platform/password-reset/reset',
 ]);
 const allowedMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 

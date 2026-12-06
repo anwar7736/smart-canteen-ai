@@ -127,8 +127,7 @@ class LoginController extends Controller
             return response()->json(['message' => 'Platform administrator credentials are not configured.'], 503);
         }
 
-        if (!hash_equals(strtolower($adminEmail), strtolower(trim($validated['username'])))
-            || !hash_equals($adminPassword, $validated['password'])) {
+        if (!hash_equals(strtolower($adminEmail), strtolower(trim($validated['username'])))) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
@@ -138,6 +137,13 @@ class LoginController extends Controller
             ->first();
 
         if ($admin && ($admin->role !== 'platform_admin' || $admin->status !== 'active')) {
+            return response()->json(['message' => 'Invalid credentials.'], 401);
+        }
+
+        $passwordMatches = $admin?->platform_password_reset_at
+            ? Hash::check($validated['password'], $admin->password)
+            : hash_equals($adminPassword, $validated['password']);
+        if (!$passwordMatches) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
