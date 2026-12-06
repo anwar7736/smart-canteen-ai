@@ -161,22 +161,26 @@ export default function PlatformPayments() {
             <p className="mb-0 mt-1 text-sm text-slate-400">Search and status filters apply to the currently loaded page.</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <label className="text-sm text-slate-400">From
-              <input className="platform-filter ml-2" type="date" value={dateRange.from_date} onChange={(event) => {
-                setDateRange((current) => ({...current, from_date: event.target.value}));
+            <div className="platform-date-filters">
+              <label className="text-sm text-slate-400">From
+                <input className="platform-filter" type="date" value={dateRange.from_date} onChange={(event) => {
+                  setDateRange((current) => ({...current, from_date: event.target.value}));
+                  setPage(1);
+                }} />
+              </label>
+              <label className="text-sm text-slate-400">To
+                <input className="platform-filter" type="date" value={dateRange.to_date} onChange={(event) => {
+                  setDateRange((current) => ({...current, to_date: event.target.value}));
+                  setPage(1);
+                }} />
+              </label>
+              <button type="button" className="platform-filter platform-date-reset" onClick={() => {
+                setDateRange(getCurrentMonthDateRange());
                 setPage(1);
-              }} />
-            </label>
-            <label className="text-sm text-slate-400">To
-              <input className="platform-filter ml-2" type="date" value={dateRange.to_date} onChange={(event) => {
-                setDateRange((current) => ({...current, to_date: event.target.value}));
-                setPage(1);
-              }} />
-            </label>
-            <button type="button" className="platform-filter platform-date-reset" onClick={() => {
-              setDateRange(getCurrentMonthDateRange());
-              setPage(1);
-            }}>Reset dates</button>
+              }}>
+                Reset dates
+              </button>
+            </div>
             <select className="platform-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by payment status">
               <option value="all">All statuses</option>
               <option value="paid">Paid</option>

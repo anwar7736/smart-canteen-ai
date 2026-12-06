@@ -5,6 +5,7 @@ import {Link, useNavigate} from 'react-router-dom';
 import Axios from 'axios';
 import SideBar from '../components/SideBar';
 import {getFormError} from '../../utils/formValidation';
+import confirmAction from '../../utils/confirmAction';
 
 class NotificationContent extends React.Component{
 	state = {
@@ -51,6 +52,12 @@ class NotificationContent extends React.Component{
 
 	removeNotification=async (id)=>{
 		if (this.state.deletingNotificationId !== null) return;
+		const confirmed = await confirmAction({
+			title: 'Remove this notification?',
+			text: 'This will remove the notification from your inbox.',
+			confirmButtonText: 'Remove notification',
+		});
+		if (!confirmed || this.state.deletingNotificationId !== null) return;
 		this.setState({deletingNotificationId: id});
 		try {
 			const {data} = await Axios.delete(API.RemoveAdminInboxNotification + id);

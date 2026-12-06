@@ -8,6 +8,7 @@ import SideBar from '../components/SideBar';
 import Select2Field from '../../components/Select2Field';
 import {getFieldErrors, getFormError} from '../../utils/formValidation';
 import {getCurrentMonthDateRange} from '../../utils/dateRange';
+import printMealInvoice from '../../utils/printMealInvoice';
 import MealOrderInvoice from '../../components/MealOrderInvoice';
 
 class DayWiseMeal extends React.Component{
@@ -143,10 +144,7 @@ class DayWiseMeal extends React.Component{
                   invoice,
                   mainDiv: 'd-none',
               }, ()=>{
-                  window.requestAnimationFrame(()=>{
-                      document.body.classList.add('printing-day-meal-invoice');
-                      window.print();
-                  });
+                  printMealInvoice();
               });
           } catch (error) {
               cogoToast.error(getFormError(error) || 'Could not load the order invoice. Please try again.');

@@ -5,6 +5,7 @@ import Axios from 'axios';
 import API from '../api/API';
 import cogoToast from '../utils/cogoToast';
 import {getCurrentMonthDateRange} from '../utils/dateRange';
+import printMealInvoice from '../utils/printMealInvoice';
 import MealOrderInvoice from './MealOrderInvoice';
 
 class DayWiseMeal extends React.Component{
@@ -63,10 +64,7 @@ class DayWiseMeal extends React.Component{
 
     printOrder=(order)=>{
         this.setState({invoice: order, isPrintingInvoice: true}, ()=>{
-            window.requestAnimationFrame(()=>{
-                document.body.classList.add('printing-day-meal-invoice');
-                window.print();
-            });
+            printMealInvoice();
         });
     }
 
@@ -214,7 +212,7 @@ class DayWiseMeal extends React.Component{
                         columns={columns}
                         data={this.state.dataTable}
                     />
-                    <Modal centered size="xl" scrollable show={Boolean(this.state.selectedOrder) && !this.state.isPrintingInvoice} onHide={this.closeOrderDetails}>
+                    <Modal centered size="xl" scrollable animation={false} show={Boolean(this.state.selectedOrder) && !this.state.isPrintingInvoice} onHide={this.closeOrderDetails}>
                         <Modal.Header closeButton>
                             <Modal.Title>Order invoice preview</Modal.Title>
                         </Modal.Header>

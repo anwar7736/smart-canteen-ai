@@ -2068,10 +2068,10 @@ html.dark textarea::placeholder {
     flex-direction: column;
     justify-content: space-between;
     padding: 3mm;
-    border: 0.25mm solid #cbd5e1;
-    border-radius: 2mm;
-    background: #fff;
-    box-shadow: none;
+    border: 0.35mm solid #0b7655;
+    border-radius: 2.5mm;
+    background: linear-gradient(140deg, #fff 0%, #f1fbf6 100%);
+    box-shadow: 0 1mm 3mm rgb(10 68 51 / 14%);
     color: #17243b;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -2083,72 +2083,112 @@ html.dark textarea::placeholder {
   }
 
   .token-card-header {
-    padding-bottom: 1.5mm;
+    min-width: 0;
+    padding: 1.5mm 2mm;
+    border-bottom: 0;
+    border-radius: 1.5mm;
+    background: linear-gradient(105deg, #075d47, #0b9468);
+  }
+
+  .token-card-header::after {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 1mm 1.5mm;
+    border: 0.2mm solid rgb(255 255 255 / 48%);
+    border-radius: 999px;
+    color: #e8fff5;
+    content: "MEMBER CARD";
+    font-size: 4pt;
+    font-weight: 800;
+    letter-spacing: .08em;
+    white-space: nowrap;
   }
 
   .token-card-mark {
     width: 8mm;
     height: 8mm;
+    background: #fff;
     border-radius: 2mm;
+    color: #087c59;
     font-size: 10pt;
   }
 
-  .token-card-header h2,
-  .token-card-profile h3 {
+  .token-card-header .token-card-eyebrow {
+    color: #c9ffea;
+  }
+
+  .token-card-header h2 {
+    max-width: 40mm;
+    overflow: hidden;
+    color: #fff;
     font-size: 9pt;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .token-card-profile h3 {
+    color: #12392e;
+    font-size: 10pt;
   }
 
   .token-card-eyebrow {
     margin-bottom: 0.5mm;
-    font-size: 5pt;
+    font-size: 5.5pt;
   }
 
   .token-card-profile {
-    margin: 1.5mm 0;
+    margin: 1mm 0;
   }
 
   .token-card-photo {
-    width: 14mm;
-    height: 14mm;
-    border-width: 0.5mm;
+    width: 15mm;
+    height: 15mm;
+    border: 0.6mm solid #fff;
+    box-shadow: 0 0 0 0.3mm #b7e5d1;
   }
 
   .token-card-details {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1mm;
+    gap: 1.2mm;
   }
 
   .token-card-details > div {
-    padding: 1mm;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    min-width: 0;
+    padding: 1.2mm;
+    border: 0.2mm solid #d7eee4;
+    border-radius: 1.2mm;
+    background: #f5fbf8;
   }
 
   .token-card-details dt {
     margin-bottom: 0.5mm;
-    font-size: 5pt;
+    color: #527568;
+    font-size: 5.2pt;
   }
 
   .token-card-details dd {
-    font-size: 6pt;
-    line-height: 1.1;
+    color: #193e32;
+    font-size: 6.4pt;
+    line-height: 1.15;
     overflow-wrap: anywhere;
   }
 
   .token-number {
     gap: 2mm;
-    margin-top: 1mm;
-    padding: 1.5mm 2mm;
+    margin-top: 1.2mm;
+    padding: 1.8mm 2.2mm;
     border-radius: 1.5mm;
+    background: linear-gradient(105deg, #075d47, #10a875);
+    box-shadow: 0 0.6mm 1.5mm rgb(7 124 89 / 18%);
   }
 
   .token-number span {
-    font-size: 5pt;
+    color: #e8fff5;
+    font-size: 5.5pt;
   }
 
   .token-number strong {
-    font-size: 9pt;
+    font-size: 11pt;
   }
 }
 
@@ -3316,6 +3356,26 @@ body {
   min-height: 40px;
 }
 
+.platform-date-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.platform-date-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  font-weight: 700;
+}
+
+.platform-date-filters input {
+  width: 100%;
+  min-width: 0;
+  margin-left: 0 !important;
+}
+
 .security-settings {
   max-width: 860px;
   margin-top: 24px;
@@ -3647,12 +3707,56 @@ body {
   }
 
   .report-date-filters {
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
   }
 
-  .report-date-filters label,
-  .report-date-filters button {
+  .report-date-filters label {
     width: 100%;
+    min-width: 0;
+  }
+
+  .report-date-filters input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .report-date-filters button {
+    grid-column: 1;
+    justify-self: start;
+    width: auto;
+    min-height: 32px;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+
+  .report-date-filters .field-error {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .platform-date-filters {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+  }
+
+  .platform-date-filters label {
+    width: 100%;
+  }
+
+  .platform-date-filters .platform-date-reset {
+    grid-column: 1;
+    justify-self: start;
+    width: auto;
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .user-page-main .row.m-3,
@@ -3698,15 +3802,16 @@ body {
 
   .responsive-data-toolbar {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
     margin-bottom: 12px;
   }
 
   .responsive-data-search {
     display: grid;
     flex: 1;
+    min-width: 0;
     gap: 5px;
     color: var(--text-secondary);
     font-size: 12px;
@@ -3724,7 +3829,7 @@ body {
 
   .responsive-data-actions {
     display: flex;
-    width: 100%;
+    flex: 0 0 auto;
   }
 
   .responsive-data-actions .responsive-data-export-csv,
@@ -3733,7 +3838,11 @@ body {
   }
 
   .responsive-data-actions .responsive-data-export-excel {
-    width: 100%;
+    width: auto;
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .responsive-data-card {

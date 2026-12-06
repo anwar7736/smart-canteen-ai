@@ -4,6 +4,10 @@
 }
 
 @media print {
+    body.printing-day-meal-invoice {
+        overflow: visible !important;
+    }
+
     body.printing-day-meal-invoice * {
         visibility: hidden !important;
     }

@@ -726,15 +726,15 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
               <h2 className="text-xl font-semibold">Impersonation audit history</h2>
               <p className="mt-1 text-sm text-slate-400">{audits.total} recorded support sessions.</p>
             </div>
-            <div className="mb-4 flex flex-wrap items-end gap-3">
+            <div className="platform-date-filters mb-4">
               <label className="text-sm text-slate-400">From
-                <input className="platform-filter ml-2" type="date" value={auditDateRange.from_date} onChange={(event) => {
+                <input className="platform-filter" type="date" value={auditDateRange.from_date} onChange={(event) => {
                   setAuditDateRange((current) => ({...current, from_date: event.target.value}));
                   setAuditsPage(1);
                 }} />
               </label>
               <label className="text-sm text-slate-400">To
-                <input className="platform-filter ml-2" type="date" value={auditDateRange.to_date} onChange={(event) => {
+                <input className="platform-filter" type="date" value={auditDateRange.to_date} onChange={(event) => {
                   setAuditDateRange((current) => ({...current, to_date: event.target.value}));
                   setAuditsPage(1);
                 }} />

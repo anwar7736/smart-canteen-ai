@@ -9,6 +9,7 @@ import {Navigate} from 'react-router-dom';
 import cogoToast from '../utils/cogoToast';
 import {getFieldErrors, getFormError} from '../utils/formValidation';
 import {getCurrentMonthDateRange} from '../utils/dateRange';
+import printMealInvoice from '../utils/printMealInvoice';
 import MealOrderInvoice from './MealOrderInvoice';
 
 function getNextMealDate() {
@@ -116,10 +117,7 @@ class UserList extends React.Component{
 
     printInvoice=(order)=>{
         this.setState({invoice: order, isPrintingInvoice: true}, ()=>{
-            window.requestAnimationFrame(()=>{
-                document.body.classList.add('printing-day-meal-invoice');
-                window.print();
-            });
+            printMealInvoice();
         });
     }
 
@@ -633,6 +631,7 @@ class UserList extends React.Component{
                     centered
                     scrollable
                     size="xl"
+                    animation={false}
                     show={Boolean(this.state.invoicePreview) && !this.state.isPrintingInvoice}
                     onHide={this.closeInvoicePreview}
                     className="invoice-preview-modal"
