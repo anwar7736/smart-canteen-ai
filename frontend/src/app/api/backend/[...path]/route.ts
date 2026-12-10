@@ -221,17 +221,32 @@ async function proxyRequest(
       headers,
       body: method === 'GET' || method === 'HEAD' ? undefined : await request.arrayBuffer(),
       cache: 'no-store',
+      ...(routeKey === 'platform/backups' && method === 'POST'
+        ? { signal: AbortSignal.timeout(300_000) }
+        : {}),
     });
     const responseHeaders = new Headers({
       'Cache-Control': 'no-store, private',
     });
-    for (const header of ['content-type', 'retry-after', 'x-ratelimit-limit', 'x-ratelimit-remaining']) {
+    const isBackupDownload = method === 'GET'
+      && path[0] === 'platform'
+      && path[1] === 'backups'
+      && path.length === 4
+      && path[3] === 'download';
+    for (const header of [
+      'content-type',
+      'content-disposition',
+      'content-length',
+      'retry-after',
+      'x-ratelimit-limit',
+      'x-ratelimit-remaining',
+    ]) {
       const value = response.headers.get(header);
       if (value) responseHeaders.set(header, value);
     }
 
     return new NextResponse(
-      response.status === 204 ? null : await response.arrayBuffer(),
+      response.status === 204 ? null : isBackupDownload ? response.body : await response.arrayBuffer(),
       { status: response.status, headers: responseHeaders }
     );
   } catch (error) {

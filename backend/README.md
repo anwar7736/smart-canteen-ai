@@ -69,6 +69,10 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 Run database migrations, then generate VAPID credentials with `php artisan push:generate-vapid-keys`. Add the printed `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and a real `VAPID_SUBJECT` (a `mailto:` address or HTTPS URL) to the backend environment. Keep the private key secret. Browser notifications require HTTPS, except on localhost.
 
+## Platform database backups
+
+The platform administrator can create, download, search, sort, and delete ZIP backups at `/platform/backups`. Each archive contains the SQL dump under `databases/`, uploads from `storage/app/public` under `files/`, and restore notes. The backend requires PHP's `zip` extension and the configured database's dump client (for MySQL, `mysqldump`). Backups stay in the private local storage disk; download and keep an off-server copy to protect against host or disk failure. Code and `.env` secrets are not included.
+
 On XAMPP for Windows, if OpenSSL cannot create the key, set `OPENSSL_CONF` in the same PowerShell session before running the command: `$env:OPENSSL_CONF='C:\xampp\apache\conf\openssl.cnf'`.
 
 ## Presentation realtime chat (Pusher)

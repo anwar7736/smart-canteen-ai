@@ -27,6 +27,7 @@ use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PaymentDetailsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PlatformAdminController;
+use App\Http\Controllers\PlatformBackupController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PublicTenantController;
 use App\Http\Controllers\SubscriptionController;
@@ -69,6 +70,10 @@ Route::middleware('throttle:10,1')->prefix('member/register')->group(function ()
 });
 
 Route::middleware(['auth:sanctum', 'role:platform_admin'])->prefix('platform')->group(function () {
+    Route::get('/backups', [PlatformBackupController::class, 'index']);
+    Route::post('/backups', [PlatformBackupController::class, 'store'])->middleware('throttle:1,1');
+    Route::get('/backups/{id}/download', [PlatformBackupController::class, 'download']);
+    Route::delete('/backups/{id}', [PlatformBackupController::class, 'destroy']);
     Route::get('/notifications', [PlatformAdminNotificationController::class, 'index']);
     Route::get('/notifications/sent', [PlatformAdminNotificationController::class, 'sent']);
     Route::patch('/notifications/sent/{groupId}', [PlatformAdminNotificationController::class, 'updateSent']);
