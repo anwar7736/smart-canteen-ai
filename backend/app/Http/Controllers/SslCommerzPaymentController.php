@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\PaymentUrls;
 use App\Tenancy\TenantContext;
 use App\Services\NotificationDeliveryService;
+use App\Services\SslCommerzConfiguration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,11 @@ class SslCommerzPaymentController extends Controller
         abort(410, 'Start payments from the signed-in member portal.');
     }
 
-    public function checkoutMember(Request $request, SslCommerzNotification $sslCommerz): JsonResponse
+    public function checkoutMember(
+        Request $request,
+        SslCommerzNotification $sslCommerz,
+        SslCommerzConfiguration $sslCommerzConfiguration
+    ): JsonResponse
     {
         $validated = $request->validate([
             'year' => ['required', 'integer', 'between:2000,2100'],
@@ -45,8 +50,7 @@ class SslCommerzPaymentController extends Controller
             'amount' => ['required', 'numeric', 'decimal:0,2', 'between:10,500000'],
         ]);
 
-        if (!filled(config('sslcommerz.apiCredentials.store_id'))
-            || !filled(config('sslcommerz.apiCredentials.store_password'))) {
+        if (!$sslCommerzConfiguration->isEnabled()) {
             abort(503, 'SSLCommerz credentials are not configured.');
         }
 

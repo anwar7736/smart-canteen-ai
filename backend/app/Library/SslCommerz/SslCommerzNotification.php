@@ -1,6 +1,8 @@
 <?php
 namespace App\Library\SslCommerz;
 
+use App\Services\SslCommerzConfiguration;
+
 class SslCommerzNotification extends AbstractSslCommerz
 {
     protected $data = [];
@@ -17,9 +19,10 @@ class SslCommerzNotification extends AbstractSslCommerz
     public function __construct()
     {
         $this->config = config('sslcommerz');
+        $credentials = app(SslCommerzConfiguration::class)->get();
 
-        $this->setStoreId($this->config['apiCredentials']['store_id']);
-        $this->setStorePassword($this->config['apiCredentials']['store_password']);
+        $this->setStoreId($credentials['store_id'] ?? null);
+        $this->setStorePassword($credentials['store_password'] ?? null);
     }
 
     public function orderValidate($post_data, $trx_id = '', $amount = 0, $currency = "BDT")

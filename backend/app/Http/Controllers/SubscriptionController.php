@@ -10,6 +10,7 @@ use App\Models\Tenant;
 use App\Models\TenantSubscription;
 use App\Models\User;
 use App\Support\PaymentUrls;
+use App\Services\SslCommerzConfiguration;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantScope;
 use Illuminate\Http\JsonResponse;
@@ -55,7 +56,11 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    public function checkout(Request $request, SslCommerzNotification $sslCommerz): JsonResponse
+    public function checkout(
+        Request $request,
+        SslCommerzNotification $sslCommerz,
+        SslCommerzConfiguration $sslCommerzConfiguration
+    ): JsonResponse
     {
         $validated = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:subscription_plans,id'],
@@ -88,9 +93,7 @@ class SubscriptionController extends Controller
             abort(409, 'Your current subscription is still active. You can make another payment after it expires.');
         }
 
-        $storeId = config('sslcommerz.apiCredentials.store_id');
-        $storePassword = config('sslcommerz.apiCredentials.store_password');
-        if (!filled($storeId) || !filled($storePassword)) {
+        if (!$sslCommerzConfiguration->isEnabled()) {
             abort(503, 'SSLCommerz credentials are not configured.');
         }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\N8nAssistantConfiguration;
 use App\Services\N8nAssistantService;
 use App\Services\PusherConfiguration;
+use App\Services\SslCommerzConfiguration;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -172,6 +173,80 @@ class PlatformIntegrationSettingsController extends Controller
             'enabled' => $configuration->isEnabled($settings),
             'secret_configured' => is_string($settings['app_secret'] ?? null)
                 && $settings['app_secret'] !== '',
+        ]);
+    }
+
+    public function showSslCommerz(SslCommerzConfiguration $configuration)
+    {
+        $settings = $configuration->get();
+
+        return response()->json([
+            'store_id' => $settings['store_id'] ?? '',
+            'source' => $settings['source'],
+            'enabled' => $configuration->isEnabled($settings),
+            'password_configured' => is_string($settings['store_password'] ?? null)
+                && $settings['store_password'] !== '',
+        ]);
+    }
+
+    public function updateSslCommerz(Request $request, SslCommerzConfiguration $configuration)
+    {
+        $validated = $request->validate([
+            'sslcommerz_store_id' => ['nullable', 'string', 'max:100'],
+            'sslcommerz_store_password' => ['nullable', 'string', 'max:500'],
+            'use_environment_settings' => ['sometimes', 'boolean'],
+        ]);
+
+        $useEnvironmentSettings = (bool) ($validated['use_environment_settings'] ?? false);
+        $storeId = $validated['sslcommerz_store_id'] ?? null;
+        $storePassword = $validated['sslcommerz_store_password'] ?? null;
+
+        if ($useEnvironmentSettings) {
+            foreach (['sslcommerz_store_id', 'sslcommerz_store_password'] as $field) {
+                if (isset($validated[$field]) && $validated[$field] !== '') {
+                    throw ValidationException::withMessages([
+                        'use_environment_settings' => ['Clear the form fields before switching to environment settings.'],
+                    ]);
+                }
+            }
+        } else {
+            $current = $configuration->get();
+            if (($current['source'] ?? null) === 'platform') {
+                $storeId = is_string($storeId) && $storeId !== ''
+                    ? $storeId
+                    : ($current['store_id'] ?? null);
+                $storePassword = is_string($storePassword) && $storePassword !== ''
+                    ? $storePassword
+                    : ($current['store_password'] ?? null);
+            }
+
+            $errors = [];
+            if (!filled($storeId)) {
+                $errors['sslcommerz_store_id'] = ['The SSLCommerz store ID is required.'];
+            }
+            if (!is_string($storePassword) || $storePassword === '') {
+                $errors['sslcommerz_store_password'] = ['The SSLCommerz store password is required.'];
+            }
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
+        $settings = $configuration->save(
+            is_string($storeId) ? $storeId : null,
+            is_string($storePassword) ? $storePassword : null,
+            $useEnvironmentSettings
+        );
+
+        return response()->json([
+            'message' => $useEnvironmentSettings
+                ? 'SSLCommerz is now using backend environment settings.'
+                : 'SSLCommerz settings saved.',
+            'store_id' => $settings['store_id'] ?? '',
+            'source' => $settings['source'],
+            'enabled' => $configuration->isEnabled($settings),
+            'password_configured' => is_string($settings['store_password'] ?? null)
+                && $settings['store_password'] !== '',
         ]);
     }
 

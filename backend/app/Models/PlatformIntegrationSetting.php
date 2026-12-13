@@ -10,11 +10,13 @@ class PlatformIntegrationSetting extends Model
 
     protected $casts = [
         'pusher_settings_configured' => 'boolean',
+        'sslcommerz_settings_configured' => 'boolean',
     ];
 
     protected $hidden = [
         'n8n_webhook_token',
         'pusher_app_secret',
+        'sslcommerz_store_password',
     ];
 
     protected $fillable = [
@@ -26,5 +28,8 @@ class PlatformIntegrationSetting extends Model
         'pusher_app_key',
         'pusher_app_secret',
         'pusher_app_cluster',
+        'sslcommerz_settings_configured',
+        'sslcommerz_store_id',
+        'sslcommerz_store_password',
     ];
 }

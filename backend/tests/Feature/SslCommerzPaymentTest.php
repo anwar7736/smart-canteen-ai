@@ -6,6 +6,7 @@ use App\Library\SslCommerz\SslCommerzNotification;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\PaymentUrls;
+use App\Services\SslCommerzConfiguration;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,32 @@ class SslCommerzPaymentTest extends TestCase
             ->assertStatus(503);
 
         $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_member_checkout_uses_platform_credentials_when_environment_credentials_are_missing(): void
+    {
+        config([
+            'sslcommerz.apiCredentials.store_id' => null,
+            'sslcommerz.apiCredentials.store_password' => null,
+        ]);
+        app(SslCommerzConfiguration::class)->save('platform-store', 'platform-password', false);
+        $user = $this->createUser();
+        $this->createStatement($user);
+        $this->authenticate($user);
+        $gatewayUrl = 'https://sandbox.sslcommerz.com/gwprocess/v4/gw.php';
+
+        $this->mock(SslCommerzNotification::class, function ($mock) use ($gatewayUrl) {
+            $mock->shouldReceive('makePayment')
+                ->once()
+                ->andReturn(json_encode([
+                    'status' => 'success',
+                    'data' => $gatewayUrl,
+                ]));
+        });
+
+        $this->postJson('/api/member/payment/checkout', $this->checkoutPayload())
+            ->assertOk()
+            ->assertJson(['gateway_url' => $gatewayUrl]);
     }
 
     public function test_member_checkout_uses_authenticated_profile_and_saves_pending_payment(): void

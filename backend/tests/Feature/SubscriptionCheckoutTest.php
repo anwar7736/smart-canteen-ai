@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantSubscription;
 use App\Models\User;
 use App\Support\PaymentUrls;
+use App\Services\SslCommerzConfiguration;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -19,12 +20,13 @@ class SubscriptionCheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_checkout_sends_complete_address_data_and_subscription_callbacks(): void
+    public function test_checkout_with_platform_credentials_sends_complete_address_data_and_subscription_callbacks(): void
     {
         config([
-            'sslcommerz.apiCredentials.store_id' => 'sandbox-store',
-            'sslcommerz.apiCredentials.store_password' => 'sandbox-password',
+            'sslcommerz.apiCredentials.store_id' => null,
+            'sslcommerz.apiCredentials.store_password' => null,
         ]);
+        app(SslCommerzConfiguration::class)->save('sandbox-store', 'sandbox-password', false);
         $tenant = Tenant::create([
             'name' => 'Sandbox Canteen',
             'slug' => 'sandbox-canteen',

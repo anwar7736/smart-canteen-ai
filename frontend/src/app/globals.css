@@ -811,8 +811,8 @@ html.dark .auth-success {
 }
 
 .admin-auth-page > .container {
-  width: min(100%, 640px);
-  max-width: 640px;
+  width: min(100%, 560px);
+  max-width: 560px;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid var(--border);
   border-radius: 22px;

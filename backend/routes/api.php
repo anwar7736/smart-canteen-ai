@@ -90,6 +90,9 @@ Route::middleware(['auth:sanctum', 'role:platform_admin'])->prefix('platform')->
     Route::get('/settings/pusher', [PlatformIntegrationSettingsController::class, 'showPusher']);
     Route::put('/settings/pusher', [PlatformIntegrationSettingsController::class, 'updatePusher'])
         ->middleware('throttle:10,1');
+    Route::get('/settings/sslcommerz', [PlatformIntegrationSettingsController::class, 'showSslCommerz']);
+    Route::put('/settings/sslcommerz', [PlatformIntegrationSettingsController::class, 'updateSslCommerz'])
+        ->middleware('throttle:10,1');
     Route::get('/assistant/notice-tenants', [PlatformAdminAssistantController::class, 'noticeTenants']);
     Route::get('/assistant/status-tenants', [PlatformAdminAssistantController::class, 'statusTenants']);
     Route::post('/assistant/notices/drafts', [PlatformAdminAssistantController::class, 'createNoticeDraft'])

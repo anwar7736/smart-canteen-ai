@@ -16,6 +16,13 @@ type PusherSettingsResponse = {
   secret_configured: boolean;
 };
 
+type SslCommerzSettingsResponse = {
+  store_id: string;
+  source: 'environment' | 'platform';
+  enabled: boolean;
+  password_configured: boolean;
+};
+
 function firstError(errors: string[] | undefined): string | undefined {
   return Array.isArray(errors) ? errors[0] : undefined;
 }
@@ -55,6 +62,18 @@ export default function PlatformSettings() {
   const [pusherSuccess, setPusherSuccess] = useState('');
   const [pusherLoading, setPusherLoading] = useState(true);
   const [pusherSaving, setPusherSaving] = useState(false);
+  const [sslCommerzStoreId, setSslCommerzStoreId] = useState('');
+  const [savedSslCommerzStoreId, setSavedSslCommerzStoreId] = useState('');
+  const [sslCommerzPassword, setSslCommerzPassword] = useState('');
+  const [sslCommerzSource, setSslCommerzSource] = useState<'environment' | 'platform'>('environment');
+  const [useSslCommerzEnvironment, setUseSslCommerzEnvironment] = useState(true);
+  const [sslCommerzPasswordConfigured, setSslCommerzPasswordConfigured] = useState(false);
+  const [sslCommerzEnabled, setSslCommerzEnabled] = useState(false);
+  const [sslCommerzErrors, setSslCommerzErrors] = useState<Record<string, string>>({});
+  const [sslCommerzPageError, setSslCommerzPageError] = useState('');
+  const [sslCommerzSuccess, setSslCommerzSuccess] = useState('');
+  const [sslCommerzLoading, setSslCommerzLoading] = useState(true);
+  const [sslCommerzSaving, setSslCommerzSaving] = useState(false);
 
   function generateWebhookSecret() {
     if (!globalThis.crypto?.getRandomValues) {
@@ -168,6 +187,54 @@ export default function PlatformSettings() {
 
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/backend/platform/settings/sslcommerz', {cache: 'no-store'})
+    .then(async (response) => {
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message = result && typeof result === 'object' && 'message' in result
+          ? String(result.message)
+          : 'Could not load SSLCommerz settings.';
+        throw new Error(message);
+      }
+      if (!result || typeof result !== 'object') {
+        throw new Error('The SSLCommerz settings response was invalid.');
+      }
+      const settings = result as SslCommerzSettingsResponse;
+      if (
+        typeof settings.store_id !== 'string'
+        || (settings.source !== 'environment' && settings.source !== 'platform')
+        || typeof settings.enabled !== 'boolean'
+        || typeof settings.password_configured !== 'boolean'
+      ) {
+        throw new Error('The SSLCommerz settings response was invalid.');
+      }
+      return settings;
+    })
+    .then((settings) => {
+      if (!active) return;
+      setSslCommerzStoreId(settings.store_id);
+      setSavedSslCommerzStoreId(settings.store_id);
+      setSslCommerzSource(settings.source);
+      setUseSslCommerzEnvironment(settings.source === 'environment');
+      setSslCommerzPasswordConfigured(settings.password_configured);
+      setSslCommerzEnabled(settings.enabled);
+    })
+    .catch((reason: unknown) => {
+      if (active) {
+        setSslCommerzPageError(reason instanceof Error ? reason.message : 'Could not load SSLCommerz settings.');
+      }
+    })
+    .finally(() => {
+      if (active) setSslCommerzLoading(false);
+    });
+
+    return () => {
+    active = false;
     };
   }, []);
 
@@ -307,6 +374,62 @@ export default function PlatformSettings() {
     }
   }
 
+  async function saveSslCommerzSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSslCommerzSaving(true);
+    setSslCommerzErrors({});
+    setSslCommerzPageError('');
+    setSslCommerzSuccess('');
+
+    try {
+      const response = await fetch('/api/backend/platform/settings/sslcommerz', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(useSslCommerzEnvironment
+          ? {use_environment_settings: true}
+          : {
+              sslcommerz_store_id: sslCommerzStoreId.trim() || null,
+              sslcommerz_store_password: sslCommerzPassword || null,
+            }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const mapped = Object.fromEntries(
+          Object.entries(result.errors ?? {}).map(([key, messages]) => [
+            key,
+            firstError(messages as string[]) ?? 'Check this value.',
+          ])
+        );
+        if (Object.keys(mapped).length > 0) {
+          setSslCommerzErrors(mapped);
+          return;
+        }
+        throw new Error(result.message || 'Could not save SSLCommerz settings.');
+      }
+
+      if (
+        typeof result.store_id !== 'string'
+        || (result.source !== 'environment' && result.source !== 'platform')
+        || typeof result.enabled !== 'boolean'
+        || typeof result.password_configured !== 'boolean'
+      ) {
+        throw new Error('The SSLCommerz settings response was invalid.');
+      }
+      setSslCommerzStoreId(result.store_id);
+      setSavedSslCommerzStoreId(result.store_id);
+      setSslCommerzSource(result.source);
+      setUseSslCommerzEnvironment(result.source === 'environment');
+      setSslCommerzPasswordConfigured(result.password_configured);
+      setSslCommerzEnabled(result.enabled);
+      setSslCommerzPassword('');
+      setSslCommerzSuccess(result.message || 'SSLCommerz settings saved.');
+    } catch (reason: unknown) {
+      setSslCommerzPageError(reason instanceof Error ? reason.message : 'Could not save SSLCommerz settings.');
+    } finally {
+      setSslCommerzSaving(false);
+    }
+  }
+
   const hasUnsavedChanges = webhookUrl.trim() !== savedWebhookUrl || webhookSecret !== '' || clearSecret;
   const hasPusherUnsavedChanges = pusherAppId.trim() !== savedPusherSettings.app_id
     || pusherAppKey.trim() !== savedPusherSettings.app_key
@@ -314,6 +437,9 @@ export default function PlatformSettings() {
     || pusherAppSecret !== ''
     || clearPusherSecret
     || pusherUseEnvironment !== (pusherSource === 'environment');
+  const hasSslCommerzUnsavedChanges = sslCommerzPassword !== ''
+    || sslCommerzStoreId.trim() !== savedSslCommerzStoreId
+    || useSslCommerzEnvironment !== (sslCommerzSource === 'environment');
 
   return (
     <section className="platform-page grid gap-6">
@@ -634,6 +760,136 @@ export default function PlatformSettings() {
             </div>
             {hasPusherUnsavedChanges && (
               <p className="m-0 text-xs text-slate-500">Save changes to apply them to all realtime chat connections.</p>
+            )}
+          </form>
+        )}
+      </div>
+      <div className="platform-panel max-w-3xl">
+        <div className="mb-5">
+          <p className="mb-1 text-xs font-bold uppercase tracking-[.14em] text-emerald-700">Payments</p>
+          <h2 className="m-0 text-2xl font-extrabold">SSLCommerz settings</h2>
+          <p className="mb-0 mt-2 text-sm text-slate-500">
+            Configure the store credentials used for member payments and subscription renewals. The store password is encrypted and never returned to the browser.
+          </p>
+        </div>
+        {sslCommerzLoading ? (
+          <p className="py-6 text-slate-500" role="status">Loading SSLCommerz settings…</p>
+        ) : (
+          <form className="grid gap-5" onSubmit={(event) => void saveSslCommerzSettings(event)} noValidate>
+            {sslCommerzPageError && (
+              <p className="m-0 rounded-xl bg-red-950 px-4 py-3 text-red-200" role="alert">{sslCommerzPageError}</p>
+            )}
+            {sslCommerzSuccess && (
+              <p className="m-0 rounded-xl bg-emerald-50 px-4 py-3 text-emerald-800" role="status">{sslCommerzSuccess}</p>
+            )}
+            <p className={`m-0 rounded-xl px-4 py-3 text-sm ${sslCommerzEnabled ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+              {sslCommerzEnabled
+                ? `SSLCommerz credentials are configured (${sslCommerzSource === 'platform' ? 'platform settings' : 'backend environment'}).`
+                : 'SSLCommerz credentials are not configured; online payments are unavailable.'}
+            </p>
+            <label className="flex items-start gap-3 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={useSslCommerzEnvironment}
+                onChange={(event) => {
+                  const useEnvironment = event.target.checked;
+                  setUseSslCommerzEnvironment(useEnvironment);
+                  setSslCommerzErrors((current) => ({...current, use_environment_settings: ''}));
+                  setSslCommerzSuccess('');
+                  if (useEnvironment) {
+                    setSslCommerzStoreId('');
+                    setSslCommerzPassword('');
+                  }
+                }}
+              />
+              <span>
+                Use SSLCommerz credentials from the backend environment
+                <span className="mt-1 block text-xs text-slate-500">
+                  Turn this off to save the store ID and password in platform settings.
+                </span>
+              </span>
+            </label>
+            {sslCommerzErrors.use_environment_settings && (
+              <p className="field-error" role="alert">{sslCommerzErrors.use_environment_settings}</p>
+            )}
+            {!useSslCommerzEnvironment && (
+              <>
+                <div>
+                  <label className="mb-2 block text-sm font-bold" htmlFor="sslcommerz-store-id">
+                    SSLCommerz Store ID
+                  </label>
+                  <input
+                    id="sslcommerz-store-id"
+                    type="text"
+                    autoComplete="off"
+                    value={sslCommerzStoreId}
+                    onChange={(event) => {
+                      setSslCommerzStoreId(event.target.value);
+                      setSslCommerzErrors((current) => ({...current, sslcommerz_store_id: ''}));
+                      setSslCommerzSuccess('');
+                    }}
+                    aria-invalid={Boolean(sslCommerzErrors.sslcommerz_store_id)}
+                    aria-describedby={sslCommerzErrors.sslcommerz_store_id ? 'sslcommerz-store-id-error' : undefined}
+                    className={`form-control${sslCommerzErrors.sslcommerz_store_id ? ' is-invalid' : ''}`}
+                    required
+                  />
+                  {sslCommerzErrors.sslcommerz_store_id && (
+                    <p className="field-error" id="sslcommerz-store-id-error" role="alert">
+                      {sslCommerzErrors.sslcommerz_store_id}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-2 block text-sm font-bold" htmlFor="sslcommerz-store-password">
+                    SSLCommerz Store Password
+                  </label>
+                  <input
+                    id="sslcommerz-store-password"
+                    type="password"
+                    value={sslCommerzPassword}
+                    onChange={(event) => {
+                      setSslCommerzPassword(event.target.value);
+                      setSslCommerzErrors((current) => ({...current, sslcommerz_store_password: ''}));
+                      setSslCommerzSuccess('');
+                    }}
+                    aria-invalid={Boolean(sslCommerzErrors.sslcommerz_store_password)}
+                    aria-describedby={sslCommerzErrors.sslcommerz_store_password
+                      ? 'sslcommerz-store-password-error'
+                      : 'sslcommerz-store-password-help'}
+                    className={`form-control${sslCommerzErrors.sslcommerz_store_password ? ' is-invalid' : ''}`}
+                    placeholder={sslCommerzPasswordConfigured && sslCommerzSource === 'platform'
+                      ? 'Password is saved; leave blank to keep it'
+                      : 'Enter the SSLCommerz store password'}
+                    autoComplete="new-password"
+                  />
+                  {sslCommerzErrors.sslcommerz_store_password ? (
+                    <p className="field-error" id="sslcommerz-store-password-error" role="alert">
+                      {sslCommerzErrors.sslcommerz_store_password}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-xs text-slate-500" id="sslcommerz-store-password-help">
+                      Stored encrypted at rest. {sslCommerzPasswordConfigured && sslCommerzSource === 'platform'
+                        ? 'Leave blank to keep the current platform password.'
+                        : 'Enter the password supplied by SSLCommerz.'}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                className="rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white disabled:opacity-60"
+                disabled={sslCommerzSaving}
+              >
+                {sslCommerzSaving ? 'Saving…' : 'Save SSLCommerz settings'}
+              </button>
+              {sslCommerzPasswordConfigured && (
+                <span className="text-xs text-emerald-700">Store password configured</span>
+              )}
+            </div>
+            {hasSslCommerzUnsavedChanges && (
+              <p className="m-0 text-xs text-slate-500">Save changes to apply them to all SSLCommerz payments.</p>
             )}
           </form>
         )}

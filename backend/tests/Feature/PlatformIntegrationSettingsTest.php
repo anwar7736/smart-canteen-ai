@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\PlatformIntegrationSetting;
 use App\Models\User;
+use App\Library\SslCommerz\SslCommerzNotification;
 use App\Services\N8nAssistantConfiguration;
 use App\Services\N8nAssistantService;
 use App\Services\PusherConfiguration;
+use App\Services\SslCommerzConfiguration;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -103,6 +105,11 @@ class PlatformIntegrationSettingsTest extends TestCase
         $this->getJson('/api/platform/settings/pusher')->assertForbidden();
         $this->putJson('/api/platform/settings/pusher', [
             'pusher_app_id' => '123456',
+        ])->assertForbidden();
+        $this->getJson('/api/platform/settings/sslcommerz')->assertForbidden();
+        $this->putJson('/api/platform/settings/sslcommerz', [
+            'sslcommerz_store_id' => 'sandbox-store',
+            'sslcommerz_store_password' => 'sandbox-password',
         ])->assertForbidden();
         $this->assertDatabaseMissing('platform_integration_settings', ['id' => 1]);
     }
@@ -206,6 +213,88 @@ class PlatformIntegrationSettingsTest extends TestCase
 
         $this->assertFalse(PlatformIntegrationSetting::query()->findOrFail(1)->pusher_settings_configured);
         $this->assertNull(PlatformIntegrationSetting::query()->findOrFail(1)->pusher_app_secret);
+    }
+
+    public function test_platform_admin_can_save_encrypted_sslcommerz_credentials_without_exposing_password(): void
+    {
+        $this->getJson('/api/platform/settings/sslcommerz')
+            ->assertOk()
+            ->assertJsonPath('source', 'environment')
+            ->assertJsonMissingPath('store_password');
+
+        $saveResponse = $this->putJson('/api/platform/settings/sslcommerz', [
+            'sslcommerz_store_id' => 'sandbox-store',
+            'sslcommerz_store_password' => '  private-sslcommerz-password  ',
+        ])
+            ->assertOk()
+            ->assertJsonPath('source', 'platform')
+            ->assertJsonPath('enabled', true)
+            ->assertJsonPath('password_configured', true)
+            ->assertJsonMissingPath('store_password');
+        $this->assertStringNotContainsString('private-sslcommerz-password', $saveResponse->getContent());
+
+        $settings = PlatformIntegrationSetting::query()->findOrFail(1);
+        $this->assertNotSame('  private-sslcommerz-password  ', $settings->sslcommerz_store_password);
+        $this->assertSame(
+            '  private-sslcommerz-password  ',
+            Crypt::decryptString($settings->sslcommerz_store_password)
+        );
+
+        $this->putJson('/api/platform/settings/sslcommerz', [
+            'sslcommerz_store_id' => 'sandbox-store',
+            'sslcommerz_store_password' => '',
+        ])
+            ->assertOk()
+            ->assertJsonPath('password_configured', true);
+        $this->assertSame(
+            '  private-sslcommerz-password  ',
+            app(SslCommerzConfiguration::class)->get()['store_password']
+        );
+
+        $this->putJson('/api/platform/settings/sslcommerz', [
+            'use_environment_settings' => true,
+        ])
+            ->assertOk()
+            ->assertJsonPath('source', 'environment');
+        $settings->refresh();
+        $this->assertFalse($settings->sslcommerz_settings_configured);
+        $this->assertNull($settings->sslcommerz_store_password);
+    }
+
+    public function test_sslcommerz_platform_settings_require_both_credentials(): void
+    {
+        $this->putJson('/api/platform/settings/sslcommerz', [
+            'sslcommerz_store_id' => 'sandbox-store',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sslcommerz_store_password']);
+
+        $this->assertDatabaseMissing('platform_integration_settings', ['id' => 1]);
+    }
+
+    public function test_sslcommerz_gateway_uses_platform_credentials_instead_of_environment_credentials(): void
+    {
+        config([
+            'sslcommerz.apiCredentials.store_id' => 'environment-store',
+            'sslcommerz.apiCredentials.store_password' => 'environment-password',
+        ]);
+        app(SslCommerzConfiguration::class)->save(
+            'platform-store',
+            'platform-password',
+            false
+        );
+
+        $gateway = new class extends SslCommerzNotification {
+            public function credentials(): array
+            {
+                return [$this->getStoreId(), $this->getStorePassword()];
+            }
+        };
+
+        $this->assertSame(
+            ['platform-store', 'platform-password'],
+            $gateway->credentials()
+        );
     }
 
     public function test_broadcast_auth_is_unavailable_without_configured_pusher_credentials(): void
