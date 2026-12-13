@@ -964,7 +964,7 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
             </p>
           </div>
           {paymentsError && <p className="mb-4 rounded-xl bg-red-950 px-4 py-3 text-red-200" role="alert">{paymentsError}</p>}
-          <form noValidate onSubmit={createManualPayment} className="mb-6 grid gap-4 rounded-xl border border-slate-700 p-4 md:grid-cols-2 xl:grid-cols-5">
+          <form noValidate onSubmit={createManualPayment} className="mb-6 grid gap-4 rounded-xl border border-slate-700 p-4 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.25fr)_auto]">
             <div className="auth-field">
               <label htmlFor="manual-payment-plan">Plan</label>
               <select id="manual-payment-plan" className="form-control" value={manualPaymentPlanId} required
@@ -995,10 +995,10 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
               <input id="manual-payment-reference" className="form-control" maxLength={64}
                 value={manualPaymentReference} onChange={(event) => setManualPaymentReference(event.target.value)} />
             </div>
-            <div className="flex items-end">
-              <button type="submit" className="w-full rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+            <div className="flex min-w-0 items-end">
+              <button type="submit" className="w-full whitespace-nowrap rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
                 disabled={manualPaymentPending || !plans.length}>
-                {manualPaymentPending ? 'Recording…' : 'Record payment & renew'}
+                {manualPaymentPending ? 'Renewing…' : 'Just Renew'}
               </button>
             </div>
           </form>

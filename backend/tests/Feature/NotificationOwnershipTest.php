@@ -86,6 +86,7 @@ class NotificationOwnershipTest extends TestCase
     public function test_member_can_only_edit_or_delete_own_messages_in_its_tenant(): void
     {
         [$tenant, $otherTenant] = $this->createTenants();
+        $this->subscribeTenants([$tenant, $otherTenant]);
         $tenantAdmin = $this->createUser($tenant, 'admin', 'message-admin');
         $otherTenantAdmin = $this->createUser($otherTenant, 'admin', 'foreign-message-admin');
         $sender = $this->createUser($tenant, 'user', 'message-sender');

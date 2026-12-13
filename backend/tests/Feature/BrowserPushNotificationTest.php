@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\PushSubscription;
+use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +29,20 @@ class BrowserPushNotificationTest extends TestCase
             'status' => 'active',
         ]);
         app(TenantContext::class)->set($this->tenant);
+        $plan = SubscriptionPlan::create([
+            'name' => 'Browser Push Plan',
+            'slug' => 'browser-push-plan',
+            'price' => 100,
+            'currency' => 'BDT',
+            'interval' => 'monthly',
+            'trial_days' => 0,
+            'active' => true,
+        ]);
+        TenantSubscription::create([
+            'tenant_id' => $this->tenant->id,
+            'plan_id' => $plan->id,
+            'status' => 'active',
+        ]);
         config([
             'push.vapid.public_key' => 'test-public-key',
             'push.vapid.private_key' => 'test-private-key',

@@ -289,6 +289,7 @@ class ApiAuthTest extends TestCase
             'status' => 'active',
         ]);
         app(TenantContext::class)->set($tenant);
+        $this->createActiveTenantSubscription($tenant);
         $admin = $this->createUser('admin', 'member-message-admin');
         $member = $this->createUser('user', 'member-message-user');
         $memberToken = $member->createToken('member-message-test', ['user'])->plainTextToken;
@@ -455,6 +456,7 @@ class ApiAuthTest extends TestCase
             'status' => 'active',
         ]);
         app(TenantContext::class)->set($tenant);
+        $this->createActiveTenantSubscription($tenant);
         $admin = $this->createUser('admin', 'support-thread-admin');
         $platformAdmin = $this->createPlatformAdmin();
         $pushNotifications = \Mockery::mock(BrowserPushNotificationService::class);
@@ -2433,6 +2435,24 @@ class ApiAuthTest extends TestCase
             'role' => $role,
             'status' => 'active',
             'password' => Hash::make('correct-password'),
+        ]);
+    }
+
+    private function createActiveTenantSubscription(Tenant $tenant): void
+    {
+        $plan = SubscriptionPlan::create([
+            'name' => 'Active test plan '.$tenant->slug,
+            'slug' => 'active-test-plan-'.$tenant->slug,
+            'price' => 100,
+            'currency' => 'BDT',
+            'interval' => 'monthly',
+            'trial_days' => 0,
+            'active' => true,
+        ]);
+        TenantSubscription::create([
+            'tenant_id' => $tenant->id,
+            'plan_id' => $plan->id,
+            'status' => 'active',
         ]);
     }
 
