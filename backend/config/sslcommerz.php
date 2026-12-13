@@ -6,7 +6,12 @@ return [
     'projectPath' => env('PROJECT_PATH'),
     // For Sandbox, use "https://sandbox.sslcommerz.com"
     // For Live, use "https://securepay.sslcommerz.com"
-    'apiDomain' => env("API_DOMAIN_URL", "https://sandbox.sslcommerz.com"),
+    'apiDomain' => env(
+        'API_DOMAIN_URL',
+        env('APP_ENV') === 'production'
+            ? 'https://securepay.sslcommerz.com'
+            : 'https://sandbox.sslcommerz.com'
+    ),
     'apiCredentials' => [
         'store_id' => env("STORE_ID"),
         'store_password' => env("STORE_PASSWORD"),

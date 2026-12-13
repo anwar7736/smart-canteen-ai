@@ -1,6 +1,8 @@
 <?php
 namespace App\Library\SslCommerz;
 
+use Illuminate\Support\Facades\Log;
+
 abstract class AbstractSslCommerz implements SslCommerzInterface
 {
     protected $apiUrl;
@@ -69,11 +71,22 @@ abstract class AbstractSslCommerz implements SslCommerzInterface
         $response = curl_exec($curl);
         $code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $curlErrorNo = curl_errno($curl);
+        $curlError = curl_error($curl);
         curl_close($curl);
 
-        if ($code === 200 && !$curlErrorNo && $response !== false) {
+        if ($code >= 200 && $code < 300 && !$curlErrorNo && $response !== false) {
             return $response;
         }
+
+        if (!$curlErrorNo && is_string($response) && is_array(json_decode($response, true))) {
+            return $response;
+        }
+
+        Log::warning('SSLCommerz request failed.', [
+            'http_status' => $code,
+            'curl_errno' => $curlErrorNo,
+            'curl_error' => $curlError,
+        ]);
 
         return 'FAILED TO CONNECT WITH SSLCOMMERZ API';
     }
@@ -122,7 +135,9 @@ abstract class AbstractSslCommerz implements SslCommerzInterface
                 $response = json_encode([
                     'status' => 'fail',
                     'data' => null,
-                    'message' => $sslcz['failedreason'] ?? 'Invalid response from SSLCommerz.',
+                    'message' => $sslcz['failedreason']
+                        ?? $sslcz['message']
+                        ?? 'SSLCommerz returned an invalid response.',
                 ]);
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\CompleteSubscriptionPayment;
 use App\Library\SslCommerz\SslCommerzNotification;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
@@ -11,11 +12,9 @@ use App\Models\User;
 use App\Support\PaymentUrls;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantScope;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SubscriptionController extends Controller
@@ -99,7 +98,9 @@ class SubscriptionController extends Controller
         $transactionId = Str::upper(Str::random(30));
         $amount = number_format((float) $plan->price, 2, '.', '');
         $periodStart = now();
-        $periodEnd = $this->periodEnd($periodStart, $plan->interval);
+        $periodEnd = $plan->interval === 'yearly'
+            ? $periodStart->copy()->addYear()
+            : $periodStart->copy()->addMonth();
         $paymentData = [
             'total_amount' => $amount,
             'currency' => $plan->currency,
@@ -155,7 +156,8 @@ class SubscriptionController extends Controller
             || !PaymentUrls::isTrustedGatewayUrl($gatewayUrl)
         ) {
             $payment->update(['status' => 'Failed']);
-            abort(502, 'SSLCommerz could not start the subscription payment.');
+            $message = $gatewayResponse['message'] ?? 'SSLCommerz could not start the subscription payment.';
+            abort(502, Str::limit(strip_tags((string) $message), 240, ''));
         }
 
         return response()->json(['gateway_url' => $gatewayUrl]);
@@ -227,59 +229,7 @@ class SubscriptionController extends Controller
             return 'validation_failed';
         }
 
-        return DB::transaction(function () use ($payment, $transactionId) {
-            $lockedPayment = SubscriptionPayment::query()
-                ->whereKey($payment->getKey())
-                ->lockForUpdate()
-                ->first();
-            if (!$lockedPayment) {
-                return 'invalid';
-            }
-            if ($lockedPayment->status === 'Complete') {
-                return 'already_completed';
-            }
-            if ($lockedPayment->status !== 'Pending') {
-                return 'validation_failed';
-            }
-
-            $tenant = Tenant::query()->find($lockedPayment->tenant_id);
-            $plan = SubscriptionPlan::query()->find($lockedPayment->plan_id);
-            $subscription = TenantSubscription::query()
-                ->whereKey($lockedPayment->subscription_id)
-                ->where('tenant_id', $lockedPayment->tenant_id)
-                ->lockForUpdate()
-                ->first();
-            if (!$tenant || !$plan || !$subscription) {
-                return 'invalid';
-            }
-
-            $periodStart = $subscription->current_period_end &&
-                $subscription->current_period_end->isFuture()
-                ? $subscription->current_period_end
-                : now();
-            $periodEnd = $this->periodEnd($periodStart, $plan->interval);
-
-            $lockedPayment->update([
-                'status' => 'Complete',
-                'period_start' => $periodStart,
-                'period_end' => $periodEnd,
-                'paid_at' => now(),
-            ]);
-            $subscription->update([
-                'plan_id' => $plan->getKey(),
-                'status' => 'active',
-                'starts_at' => $subscription->starts_at ?: $periodStart,
-                'current_period_start' => $periodStart,
-                'current_period_end' => $periodEnd,
-                'trial_ends_at' => null,
-                'canceled_at' => null,
-                'gateway' => 'sslcommerz',
-            ]);
-
-            app(TenantContext::class)->set($tenant);
-
-            return 'completed';
-        });
+        return app(CompleteSubscriptionPayment::class)->complete($payment);
     }
 
     private function setPendingStatus(mixed $transactionId, string $status): void
@@ -292,13 +242,6 @@ class SubscriptionController extends Controller
             ->where('transaction_id', $transactionId)
             ->where('status', 'Pending')
             ->update(['status' => $status]);
-    }
-
-    private function periodEnd(Carbon $periodStart, string $interval): Carbon
-    {
-        return $interval === 'yearly'
-            ? $periodStart->copy()->addYear()
-            : $periodStart->copy()->addMonth();
     }
 
     private function billingUrl(string $status): string

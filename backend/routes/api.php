@@ -119,6 +119,9 @@ Route::middleware(['auth:sanctum', 'role:platform_admin'])->prefix('platform')->
     Route::post('/impersonations', [PlatformAdminController::class, 'startImpersonation'])->middleware('throttle:10,1');
     Route::post('/impersonations/{impersonation}/end', [PlatformAdminController::class, 'endImpersonation']);
     Route::get('/payments', [PlatformAdminController::class, 'payments']);
+    Route::get('/tenants/{tenant}/payments', [PlatformAdminController::class, 'tenantPayments']);
+    Route::post('/tenants/{tenant}/payments', [PlatformAdminController::class, 'createManualPayment']);
+    Route::patch('/tenants/{tenant}/payments/{paymentId}', [PlatformAdminController::class, 'updatePaymentStatus']);
     Route::get('/support/unread-count', [SupportMessageController::class, 'platformUnreadCount']);
     Route::middleware(ApplyPlatformBroadcastSettings::class)->group(function () {
         Route::get('/support/conversations', [SupportMessageController::class, 'platformIndex']);
@@ -192,7 +195,7 @@ Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'role:u
     Route::post('/UpdateProfile', [ProfileController::class, 'UpdateProfile']);
 });
 
-Route::middleware(['auth:sanctum', 'tenant.member', 'role:user'])
+Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'role:user'])
     ->prefix('user/security/two-factor')
     ->group(function () {
         Route::get('/', [TwoFactorAuthenticationController::class, 'status']);
@@ -201,13 +204,13 @@ Route::middleware(['auth:sanctum', 'tenant.member', 'role:user'])
         Route::post('/disable', [TwoFactorAuthenticationController::class, 'disable'])->middleware('throttle:10,1');
     });
 
-Route::middleware(['auth:sanctum', 'tenant.member', 'role:user'])->prefix('push/subscription')->group(function () {
+Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'role:user'])->prefix('push/subscription')->group(function () {
     Route::post('/status', [PushSubscriptionController::class, 'status'])->middleware('throttle:60,1');
     Route::post('/', [PushSubscriptionController::class, 'subscribe'])->middleware('throttle:20,1');
     Route::delete('/', [PushSubscriptionController::class, 'unsubscribe'])->middleware('throttle:20,1');
 });
 
-Route::middleware(['auth:sanctum', 'tenant.member', 'owned.api'])->group(function () {
+Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'owned.api'])->group(function () {
     Route::post('/logout', function (Request $request) {
         $request->user()->currentAccessToken()?->delete();
 
@@ -229,7 +232,7 @@ Route::middleware(['auth:sanctum', 'tenant.member', 'owned.api'])->group(functio
     Route::get('/SetReadStatus/{user_id}/{notification_id}', [NotificationController::class, 'SetReadStatus']);
 });
 
-Route::middleware(['auth:sanctum', 'tenant.member', 'role:user', 'owned.api'])->group(function () {
+Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'role:user', 'owned.api'])->group(function () {
     Route::patch('/user/notifications/{notificationId}', [NotificationController::class, 'editOwnNotification']);
     Route::delete('/user/notifications/{notificationId}', [NotificationController::class, 'deleteOwnNotification']);
 });
@@ -252,14 +255,17 @@ Route::middleware(['auth:sanctum', 'tenant.member', 'tenant.subscribed', 'role:u
     });
 
 Route::middleware(['auth:sanctum', 'tenant.member', 'role:admin'])->prefix('tenant')->group(function () {
-    Route::post('/push/subscription/status', [PushSubscriptionController::class, 'status'])->middleware('throttle:60,1');
-    Route::post('/push/subscription', [PushSubscriptionController::class, 'subscribe'])->middleware('throttle:20,1');
-    Route::delete('/push/subscription', [PushSubscriptionController::class, 'unsubscribe'])->middleware('throttle:20,1');
+    Route::post('/push/subscription/status', [PushSubscriptionController::class, 'status'])
+        ->middleware(['tenant.subscribed', 'throttle:60,1']);
+    Route::post('/push/subscription', [PushSubscriptionController::class, 'subscribe'])
+        ->middleware(['tenant.subscribed', 'throttle:20,1']);
+    Route::delete('/push/subscription', [PushSubscriptionController::class, 'unsubscribe'])
+        ->middleware('tenant.subscribed');
     Route::get('/plans', [SubscriptionController::class, 'plans']);
     Route::get('/subscription', [SubscriptionController::class, 'current']);
     Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout'])->middleware('throttle:10,1');
     Route::get('/support/unread-count', [SupportMessageController::class, 'tenantUnreadCounts']);
-    Route::middleware(ApplyPlatformBroadcastSettings::class)->group(function () {
+    Route::middleware(['tenant.subscribed', ApplyPlatformBroadcastSettings::class])->group(function () {
         Route::get('/support/conversations', [SupportMessageController::class, 'tenantIndex']);
         Route::post('/support/conversations', [SupportMessageController::class, 'create']);
         Route::get('/support/conversations/{conversationId}', [SupportMessageController::class, 'tenantShow']);

@@ -146,7 +146,8 @@ class SslCommerzPaymentController extends Controller
                 ->where('transaction_id', $transactionId)
                 ->where('status', 'Pending')
                 ->update(['status' => 'Failed']);
-            abort(502, 'SSLCommerz could not start the payment.');
+            $message = $gatewayResponse['message'] ?? 'SSLCommerz could not start the payment.';
+            abort(502, Str::limit(strip_tags((string) $message), 240, ''));
         }
 
         return response()->json(['gateway_url' => $gatewayUrl]);

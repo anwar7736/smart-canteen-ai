@@ -24,7 +24,32 @@ type Tenant = {
   slug: string;
   status: 'active' | 'suspended';
   users_count: number;
-  subscriptions: Array<{ plan_id: number; plan: { id: number; name: string } | null }>;
+  subscriptions: Array<{
+    id: number;
+    plan_id: number;
+    status: string;
+    current_period_start: string | null;
+    current_period_end: string | null;
+    plan: { id: number; name: string } | null;
+  }>;
+};
+type SubscriptionPayment = {
+  id: number;
+  plan_id: number;
+  amount: string | number;
+  currency: string;
+  transaction_id: string;
+  status: 'Pending' | 'Complete' | 'Failed' | 'Canceled';
+  gateway: string;
+  paid_at: string | null;
+  created_at: string;
+  plan: { id: number; name: string } | null;
+};
+type SubscriptionPaymentPage = {
+  data: SubscriptionPayment[];
+  current_page: number;
+  last_page: number;
+  total: number;
 };
 type UserRecord = {
   id: number;
@@ -98,6 +123,20 @@ function firstError(value: string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : undefined;
 }
 
+function isSubscriptionPaymentPage(value: unknown): value is SubscriptionPaymentPage {
+  if (!value || typeof value !== 'object') return false;
+  const page = value as Record<string, unknown>;
+  return Array.isArray(page.data)
+    && typeof page.current_page === 'number'
+    && typeof page.last_page === 'number'
+    && typeof page.total === 'number';
+}
+
+function localDateToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 export default function PlatformTenantDetails({ tenantId }: { tenantId: string }) {
   const router = useRouter();
   const [tenant, setTenant] = useState<Tenant | null>(null);
@@ -110,6 +149,22 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
   });
   const [tenantErrors, setTenantErrors] = useState<Partial<Record<keyof TenantForm, string>>>({});
   const [users, setUsers] = useState<UserPage>({ data: [], current_page: 1, last_page: 1, total: 0 });
+  const [payments, setPayments] = useState<SubscriptionPaymentPage>({
+    data: [],
+    current_page: 1,
+    last_page: 1,
+    total: 0,
+  });
+  const [paymentsPage, setPaymentsPage] = useState(1);
+  const [paymentsLoading, setPaymentsLoading] = useState(true);
+  const [paymentsError, setPaymentsError] = useState('');
+  const [manualPaymentPlanId, setManualPaymentPlanId] = useState('');
+  const [manualPaymentAmount, setManualPaymentAmount] = useState('');
+  const [manualPaymentDate, setManualPaymentDate] = useState(localDateToday);
+  const [manualPaymentReference, setManualPaymentReference] = useState('');
+  const [manualPaymentPending, setManualPaymentPending] = useState(false);
+  const [paymentStatusDrafts, setPaymentStatusDrafts] = useState<Record<number, string>>({});
+  const [paymentActionId, setPaymentActionId] = useState<number | null>(null);
   const [audits, setAudits] = useState<AuditPage>({
     data: [],
     current_page: 1,
@@ -159,6 +214,11 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
           plan_id: String(tenantData.subscriptions?.[0]?.plan_id || ''),
         });
         setPlans(plansResult as Plan[]);
+        const currentPlan = (plansResult as Plan[]).find(
+          (plan) => plan.id === tenantData.subscriptions?.[0]?.plan_id,
+        );
+        setManualPaymentPlanId(String(currentPlan?.id ?? ''));
+        setManualPaymentAmount(currentPlan ? String(currentPlan.price) : '');
       })
       .catch((reason) => {
         if (active) setPageError(reason instanceof Error ? reason.message : 'Could not load canteen details.');
@@ -170,6 +230,29 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
       active = false;
     };
   }, [tenantId]);
+
+  useEffect(() => {
+    let active = true;
+    setPaymentsLoading(true);
+    setPaymentsError('');
+    fetch(`/api/backend/platform/tenants/${tenantId}/payments?page=${paymentsPage}`, { cache: 'no-store' })
+      .then(readJson)
+      .then((result) => {
+        if (!isSubscriptionPaymentPage(result)) {
+          throw new Error('The subscription payment response was invalid.');
+        }
+        if (active) setPayments(result);
+      })
+      .catch((reason) => {
+        if (active) setPaymentsError(reason instanceof Error ? reason.message : 'Could not load subscription payments.');
+      })
+      .finally(() => {
+        if (active) setPaymentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tenantId, paymentsPage]);
 
   useEffect(() => {
     let active = true;
@@ -551,6 +634,110 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
     }
   }
 
+  async function refreshTenantSubscription() {
+    const result = await readJson(await fetch(`/api/backend/platform/tenants/${tenantId}`, { cache: 'no-store' }));
+    if (!result || typeof result !== 'object' || !('id' in result)) {
+      throw new Error('The canteen response was invalid.');
+    }
+    const updatedTenant = result as Tenant;
+    setTenant(updatedTenant);
+    setTenantForm({
+      name: updatedTenant.name,
+      slug: updatedTenant.slug,
+      status: updatedTenant.status,
+      plan_id: String(updatedTenant.subscriptions?.[0]?.plan_id || ''),
+    });
+  }
+
+  async function createManualPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amount = Number(manualPaymentAmount);
+    if (!manualPaymentPlanId || !Number.isFinite(amount) || amount <= 0 || !manualPaymentDate) {
+      setPaymentsError('Choose a plan, enter a valid amount, and select the payment date.');
+      return;
+    }
+
+    setManualPaymentPending(true);
+    setPaymentsError('');
+    try {
+      const result = await readJson(await fetch(`/api/backend/platform/tenants/${tenantId}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan_id: Number(manualPaymentPlanId),
+          amount,
+          paid_at: manualPaymentDate,
+          transaction_id: manualPaymentReference.trim() || undefined,
+        }),
+      }));
+      if (!result || typeof result !== 'object' || !('data' in result)) {
+        throw new Error('The manual payment response was invalid.');
+      }
+      const payment = result.data as SubscriptionPayment;
+      setPayments((current) => ({
+        ...current,
+        data: [payment, ...current.data].slice(0, 25),
+        total: current.total + 1,
+      }));
+      setManualPaymentReference('');
+      try {
+        await refreshTenantSubscription();
+      } catch (reason) {
+        setPageError(
+          `Payment was recorded, but subscription details could not refresh: ${
+            reason instanceof Error ? reason.message : 'Please reload this page.'
+          }`,
+        );
+      }
+    } catch (reason) {
+      setPaymentsError(reason instanceof Error ? reason.message : 'Could not record the manual payment.');
+    } finally {
+      setManualPaymentPending(false);
+    }
+  }
+
+  async function updateSubscriptionPaymentStatus(payment: SubscriptionPayment) {
+    const status = paymentStatusDrafts[payment.id];
+    if (!status || status === payment.status) return;
+
+    setPaymentActionId(payment.id);
+    setPaymentsError('');
+    try {
+      const result = await readJson(await fetch(
+        `/api/backend/platform/tenants/${tenantId}/payments/${payment.id}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        },
+      ));
+      if (!result || typeof result !== 'object' || !('data' in result)) {
+        throw new Error('The payment status response was invalid.');
+      }
+      const updatedPayment = result.data as SubscriptionPayment;
+      setPayments((current) => ({
+        ...current,
+        data: current.data.map((item) => item.id === updatedPayment.id ? updatedPayment : item),
+      }));
+      setPaymentStatusDrafts((current) => ({ ...current, [payment.id]: updatedPayment.status }));
+      if (updatedPayment.status === 'Complete') {
+        try {
+          await refreshTenantSubscription();
+        } catch (reason) {
+          setPageError(
+            `Payment status was updated, but subscription details could not refresh: ${
+              reason instanceof Error ? reason.message : 'Please reload this page.'
+            }`,
+          );
+        }
+      }
+    } catch (reason) {
+      setPaymentsError(reason instanceof Error ? reason.message : 'Could not update the payment status.');
+    } finally {
+      setPaymentActionId(null);
+    }
+  }
+
   function fieldError(errors: Partial<Record<keyof TenantForm, string>>, key: keyof TenantForm, id: string) {
     return errors[key] ? <p className="field-error" id={`${id}-error`} role="alert">{errors[key]}</p> : null;
   }
@@ -617,6 +804,54 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
     { name: 'Reason', selector: (audit: ImpersonationAudit) => audit.reason, sortable: true },
     { name: 'Expires', selector: (audit: ImpersonationAudit) => new Date(audit.expires_at).toLocaleString(), sortable: true },
     { name: 'Status', selector: (audit: typeof auditRows[number]) => audit.status, sortable: true },
+  ];
+  const paymentColumns = [
+    { name: 'Plan', selector: (payment: SubscriptionPayment) => payment.plan?.name || 'Deleted plan', sortable: true },
+    { name: 'Amount', selector: (payment: SubscriptionPayment) => `${payment.currency} ${Number(payment.amount).toLocaleString()}`, sortable: true },
+    { name: 'Reference', selector: (payment: SubscriptionPayment) => payment.transaction_id, sortable: true },
+    { name: 'Gateway', selector: (payment: SubscriptionPayment) => payment.gateway, sortable: true },
+    { name: 'Paid at', selector: (payment: SubscriptionPayment) => payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : '—', sortable: true },
+    {
+      name: 'Status',
+      selector: (payment: SubscriptionPayment) => payment.status,
+      sortable: true,
+    },
+    {
+      name: 'Update status',
+      selector: (payment: SubscriptionPayment) => payment.id,
+      sortable: false,
+      exportable: false,
+      minWidth: '245px',
+      cell: (payment: SubscriptionPayment) => (
+        payment.status === 'Complete' ? <span>Completed</span> : (
+          <div className="flex items-center gap-2">
+            <select
+              className="platform-filter"
+              aria-label={`New status for payment ${payment.transaction_id}`}
+              value={paymentStatusDrafts[payment.id] || payment.status}
+              onChange={(event) => setPaymentStatusDrafts((current) => ({
+                ...current,
+                [payment.id]: event.target.value,
+              }))}
+              disabled={paymentActionId === payment.id}
+            >
+              <option value="Pending">Pending</option>
+              <option value="Complete">Complete</option>
+              <option value="Failed">Failed</option>
+              <option value="Canceled">Canceled</option>
+            </select>
+            <button
+              type="button"
+              className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+              onClick={() => void updateSubscriptionPaymentStatus(payment)}
+              disabled={paymentActionId === payment.id || (paymentStatusDrafts[payment.id] || payment.status) === payment.status}
+            >
+              {paymentActionId === payment.id ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        )
+      ),
+    },
   ];
 
   return (
@@ -717,6 +952,67 @@ export default function PlatformTenantDetails({ tenantId }: { tenantId: string }
               <button type="button" className="rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-50" disabled={usersLoading || usersPage <= 1} onClick={() => setUsersPage((current) => Math.max(1, current - 1))}>Previous</button>
               <span>Page {users.current_page} of {users.last_page}</span>
               <button type="button" className="rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-50" disabled={usersLoading || usersPage >= users.last_page} onClick={() => setUsersPage((current) => Math.min(users.last_page, current + 1))}>Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="platform-panel mt-8">
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold">Subscription payments</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Manually recorded payments are marked complete and renew the selected subscription plan.
+            </p>
+          </div>
+          {paymentsError && <p className="mb-4 rounded-xl bg-red-950 px-4 py-3 text-red-200" role="alert">{paymentsError}</p>}
+          <form noValidate onSubmit={createManualPayment} className="mb-6 grid gap-4 rounded-xl border border-slate-700 p-4 md:grid-cols-2 xl:grid-cols-5">
+            <div className="auth-field">
+              <label htmlFor="manual-payment-plan">Plan</label>
+              <select id="manual-payment-plan" className="form-control" value={manualPaymentPlanId} required
+                onChange={(event) => {
+                  const planId = event.target.value;
+                  setManualPaymentPlanId(planId);
+                  const plan = plans.find((item) => item.id === Number(planId));
+                  if (plan) setManualPaymentAmount(String(plan.price));
+                }}>
+                <option value="">Select a plan</option>
+                {plans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>{plan.name} · {plan.currency} {Number(plan.price).toLocaleString()}</option>
+                ))}
+              </select>
+            </div>
+            <div className="auth-field">
+              <label htmlFor="manual-payment-amount">Amount (BDT)</label>
+              <input id="manual-payment-amount" className="form-control" type="number" min="0.01" step="0.01"
+                required value={manualPaymentAmount} onChange={(event) => setManualPaymentAmount(event.target.value)} />
+            </div>
+            <div className="auth-field">
+              <label htmlFor="manual-payment-date">Paid date</label>
+              <input id="manual-payment-date" className="form-control" type="date" required
+                value={manualPaymentDate} onChange={(event) => setManualPaymentDate(event.target.value)} />
+            </div>
+            <div className="auth-field">
+              <label htmlFor="manual-payment-reference">Reference (optional)</label>
+              <input id="manual-payment-reference" className="form-control" maxLength={64}
+                value={manualPaymentReference} onChange={(event) => setManualPaymentReference(event.target.value)} />
+            </div>
+            <div className="flex items-end">
+              <button type="submit" className="w-full rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                disabled={manualPaymentPending || !plans.length}>
+                {manualPaymentPending ? 'Recording…' : 'Record payment & renew'}
+              </button>
+            </div>
+          </form>
+          {paymentsLoading ? <p className="py-5 text-slate-400">Loading subscription payments…</p> : (
+            <ResponsiveDataTable columns={paymentColumns} data={payments.data} keyField="id" pagination={false} paginationPerPage={5} />
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
+            <span>{payments.total} payment{payments.total === 1 ? '' : 's'}</span>
+            <div className="flex items-center gap-2">
+              <button type="button" className="rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-50"
+                disabled={paymentsLoading || paymentsPage <= 1} onClick={() => setPaymentsPage((current) => Math.max(1, current - 1))}>Previous</button>
+              <span>Page {payments.current_page} of {payments.last_page}</span>
+              <button type="button" className="rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-50"
+                disabled={paymentsLoading || paymentsPage >= payments.last_page} onClick={() => setPaymentsPage((current) => Math.min(payments.last_page, current + 1))}>Next</button>
             </div>
           </div>
         </div>

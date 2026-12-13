@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateTenantWorkspace;
+use App\Billing\CompleteSubscriptionPayment;
 use App\Billing\TenantMemberCapacity;
 use App\Events\TenantDataChanged;
 use App\Events\UserAccessRevoked;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantScope;
 use App\Services\RealtimeEventPublisher;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -340,6 +342,88 @@ class PlatformAdminController extends Controller
             ->with(['tenant:id,name,slug', 'plan:id,name,slug'])
             ->orderByDesc('id')
             ->paginate(25);
+    }
+
+    public function tenantPayments(Tenant $tenant)
+    {
+        return SubscriptionPayment::withoutGlobalScope(TenantScope::class)
+            ->where('tenant_id', $tenant->getKey())
+            ->with(['plan:id,name,slug', 'tenant:id,name,slug'])
+            ->orderByDesc('id')
+            ->paginate(25);
+    }
+
+    public function createManualPayment(Request $request, Tenant $tenant): JsonResponse
+    {
+        $validated = $request->validate([
+            'plan_id' => ['required', 'integer', Rule::exists('subscription_plans', 'id')],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:99999999.99'],
+            'paid_at' => ['required', 'date_format:Y-m-d'],
+            'transaction_id' => ['nullable', 'string', 'max:64', Rule::unique('subscription_payments', 'transaction_id')],
+        ]);
+        $plan = SubscriptionPlan::query()->findOrFail($validated['plan_id']);
+        $subscription = TenantSubscription::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->latest('id')
+            ->firstOrFail();
+        $paidAt = Carbon::createFromFormat('Y-m-d', $validated['paid_at'], 'Asia/Dhaka')->startOfDay();
+
+        return DB::transaction(function () use ($tenant, $plan, $subscription, $validated, $paidAt) {
+            $payment = SubscriptionPayment::create([
+                'tenant_id' => $tenant->getKey(),
+                'subscription_id' => $subscription->getKey(),
+                'plan_id' => $plan->getKey(),
+                'amount' => $validated['amount'],
+                'currency' => $plan->currency,
+                'transaction_id' => $validated['transaction_id'] ?? 'MANUAL-'.Str::upper((string) Str::uuid()),
+                'status' => 'Pending',
+                'gateway' => 'manual',
+                'paid_at' => $paidAt,
+            ]);
+
+            $result = app(CompleteSubscriptionPayment::class)->complete($payment, $paidAt);
+            if ($result !== 'completed') {
+                abort(409, 'The manual payment could not be applied to this subscription.');
+            }
+
+            return response()->json([
+                'data' => $payment->fresh()->load(['plan:id,name,slug', 'tenant:id,name,slug']),
+            ], 201);
+        });
+    }
+
+    public function updatePaymentStatus(Request $request, Tenant $tenant, int $paymentId): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['Pending', 'Complete', 'Failed', 'Canceled'])],
+        ]);
+        return DB::transaction(function () use ($tenant, $paymentId, $validated) {
+            $payment = SubscriptionPayment::withoutGlobalScope(TenantScope::class)
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($paymentId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            if ($payment->status === 'Complete' && $validated['status'] !== 'Complete') {
+                abort(409, 'A completed payment cannot be downgraded.');
+            }
+
+            if ($validated['status'] === 'Complete' && $payment->status !== 'Complete') {
+                $result = app(CompleteSubscriptionPayment::class)->complete(
+                    $payment,
+                    now('Asia/Dhaka'),
+                    true,
+                );
+                if (!in_array($result, ['completed', 'already_completed'], true)) {
+                    abort(409, 'The payment could not be completed for this subscription.');
+                }
+            } elseif ($payment->status !== 'Complete') {
+                $payment->update(['status' => $validated['status']]);
+            }
+
+            return response()->json([
+                'data' => $payment->fresh()->load(['plan:id,name,slug', 'tenant:id,name,slug']),
+            ]);
+        });
     }
 
     public function savePlan(Request $request, ?SubscriptionPlan $plan = null)

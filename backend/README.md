@@ -75,6 +75,10 @@ The platform administrator can create, download, search, sort, and delete ZIP ba
 
 On XAMPP for Windows, if OpenSSL cannot create the key, set `OPENSSL_CONF` in the same PowerShell session before running the command: `$env:OPENSSL_CONF='C:\xampp\apache\conf\openssl.cnf'`.
 
+## Subscription expiry and payments
+
+Expired tenant subscriptions keep existing data available through read-only requests; write requests return the same `subscription_expired` response. Tenant billing and renewal checkout remain available. SSLCommerz uses the live gateway by default when `APP_ENV=production` and the sandbox otherwise; set `API_DOMAIN_URL` explicitly when you need to override this. Configure `STORE_ID` and `STORE_PASSWORD` for the matching gateway environment. Platform administrators can record a manual payment from a tenant's details page; it is recorded as complete and renews the selected plan. Completing a pending, failed, or canceled payment also activates or renews that tenant's subscription; completed payments cannot be downgraded.
+
 ## Presentation realtime chat (Pusher)
 
 The member-to-tenant-admin chat is available from the member navigation's **Chat with admin** link and the tenant-admin **Member chats** page. Existing tenant-admin/platform-admin support conversations also receive live message updates. Messages are persisted in Laravel; Pusher carries private-channel events containing message IDs, not message bodies. Run `php artisan migrate` before trying the chat.
